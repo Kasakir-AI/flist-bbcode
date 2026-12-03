@@ -1,1 +1,37 @@
-# flist-bbcode
+# F-List BBCode Studio
+
+Strictly F-List-compatible BBCode editor, any-combination style & color builder, 12-color rainbow text generator, and authentic live preview — built for [kasakir.dev](https://kasakir.dev).
+
+## Features
+
+- **Strict F-List BBCode Fidelity** — implements the tag set, parameter validation, and nesting rules from the [F-List BBCode Wiki](https://wiki.f-list.net/List_of_BBCode_tags) and `f-list/exported` (`CoreBBCodeParser`, `StandardBBCodeParser`, and `ChatBBCodeParser`).
+- **12 Official Lowercase Colors Only** — `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `white`, `gray`, `brown`, `black` (never hex codes, RGB values, or uppercase color names).
+- **Profiles & Forums vs. F-Chat Only Mode** — locks out profile-only tags (`[big]`, `[small]`, `[heading]`, `[left]`, `[center]`, `[right]`, `[justify]`, `[indent]`, `[quote]`, `[collapse]`, `[hr]`, `[row]`, `[col]`, `[img]`) in F-Chat mode, unlocks `[channel]` and `[session]`, displays live compatibility warnings, and offers a one-click **Strip Incompatible Tags** cleanup.
+- **Any-Combination Style & Color Builder** — wraps the current selection or all text in canonical valid F-List nesting order and prevents invalid nesting (such as `[big]`/`[small]`/`[heading]` with `[sub]`/`[sup]`, or `[url]` inside `[sub]`/`[sup]`).
+- **F-List Rainbow Text Generator** — 13 presets plus a custom sequence builder using strictly the 12 official lowercase colors, **Per Letter / Per Word / Compact Bands / Per Line**, **Loop / Wave / Reverse**, cycle offset slider, mode-safe extra formatting wrappers, and live **F-Chat 1,200 (RP Ad) / 4,096 (Chat Message)** limit meters.
+- **Authentic Live F-List Preview** — switch between **Default**, **Dark**, and **Light** F-List themes (including official text outlines), click interactive `[spoiler]` and `[collapse]` elements, toggle optional live `static.f-list.net` avatars/eicons, and browse a searchable **Tag Reference** drawer.
+
+## Development & Testing
+
+Zero runtime dependencies and no build step required (Node ≥ 20 for tests):
+
+```sh
+npm run check   # syntax check all ES modules
+npm test        # run unit tests (parser, nesting, combo builder, rainbow generator)
+```
+
+To preview locally, serve `public/` with any static HTTP server (for example `npx serve public` or `python3 -m http.server -d public 8080`).
+
+## Deploying to kasakir.dev
+
+Configured for `kasakir.dev` Cloudflare Workers Static Assets deployment via [`kas.json`](kas.json) (`assets: "public"`) and [`public/_headers`](public/_headers):
+
+```sh
+kas deploy              # → https://flist-bbcode.kasakir.dev
+kas deploy --preview    # → https://flist-bbcode--<branch>.kasakir.dev
+kas ship --public       # build/check, push to GitHub, deploy, and verify
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

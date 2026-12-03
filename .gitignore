@@ -1,0 +1,8 @@
+.kas/
+node_modules/
+.wrangler/
+.env*
+!.env.example
+.dev.vars
+*.pem
+*.key

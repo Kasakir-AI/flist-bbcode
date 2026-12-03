@@ -1,0 +1,411 @@
+/* Authentic F-List Preview Themes (Default, Dark, Light)
+ * Derived from f-list/exported SCSS (_bbcode.scss, _flist_derived.scss,
+ * _default_variables.scss, _dark_variables.scss, _light_variables.scss).
+ */
+
+.fl-preview {
+  font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.55;
+  padding: 18px 20px;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.fl-preview .bbcode {
+  display: block;
+  white-space: pre-wrap;
+  max-width: 100%;
+}
+
+/* F-List Default theme (slate-indigo dark) */
+.fl-preview[data-fl-theme="default"] {
+  background: #1d1d2f;
+  color: #e4e6ef;
+  --fl-surface: #272740;
+  --fl-surface-alt: #31314f;
+  --fl-border: #434366;
+  --fl-link: #c5c8e8;
+  --fl-link-hover: #ffffff;
+  --fl-muted: #9396b3;
+  --fl-red: #ff0000;
+  --fl-orange: #ff6600;
+  --fl-yellow: #ffff00;
+  --fl-green: #00ff00;
+  --fl-cyan: #00ffff;
+  --fl-blue: #0066ff;
+  --fl-purple: #9933ff;
+  --fl-pink: #ff99cc;
+  --fl-white: #ffffff;
+  --fl-gray: #cccccc;
+  --fl-brown: #8a6d3b;
+  --fl-black: #000000;
+}
+
+/* F-List Dark theme (high-contrast charcoal/black) */
+.fl-preview[data-fl-theme="dark"] {
+  background: #0d0d0f;
+  color: #cccccc;
+  --fl-surface: #18181b;
+  --fl-surface-alt: #242429;
+  --fl-border: #3c3c44;
+  --fl-link: #b3b3b3;
+  --fl-link-hover: #e6e6e6;
+  --fl-muted: #787882;
+  --fl-red: #ff0000;
+  --fl-orange: #ff6600;
+  --fl-yellow: #ffff00;
+  --fl-green: #00ff00;
+  --fl-cyan: #00ffff;
+  --fl-blue: #0066ff;
+  --fl-purple: #9933ff;
+  --fl-pink: #ff99cc;
+  --fl-white: #ffffff;
+  --fl-gray: #cccccc;
+  --fl-brown: #8a6d3b;
+  --fl-black: #000000;
+}
+
+/* F-List Light theme */
+.fl-preview[data-fl-theme="light"] {
+  background: #eceef1;
+  color: #212529;
+  --fl-surface: #ffffff;
+  --fl-surface-alt: #e3e6ea;
+  --fl-border: #c6cbd2;
+  --fl-link: #0447af;
+  --fl-link-hover: #022f75;
+  --fl-muted: #666c75;
+  --fl-red: #ff0000;
+  --fl-orange: #ff6600;
+  --fl-yellow: #d4b800;
+  --fl-green: #00aa00;
+  --fl-cyan: #0099aa;
+  --fl-blue: #0000ff;
+  --fl-purple: #9933ff;
+  --fl-pink: #e066a3;
+  --fl-white: #ffffff;
+  --fl-gray: #777777;
+  --fl-brown: #8a6d3b;
+  --fl-black: #000000;
+}
+
+/* Official 12 F-List BBCode color classes */
+.fl-preview .redText { color: var(--fl-red); }
+.fl-preview .orangeText { color: var(--fl-orange); }
+.fl-preview .yellowText { color: var(--fl-yellow); }
+.fl-preview .greenText { color: var(--fl-green); }
+.fl-preview .cyanText { color: var(--fl-cyan); }
+.fl-preview .blueText { color: var(--fl-blue); }
+.fl-preview .purpleText { color: var(--fl-purple); }
+.fl-preview .pinkText { color: var(--fl-pink); }
+.fl-preview .whiteText { color: var(--fl-white); }
+.fl-preview .grayText { color: var(--fl-gray); }
+.fl-preview .brownText { color: var(--fl-brown); }
+.fl-preview .blackText { color: var(--fl-black); }
+
+/* Authentic F-List text-outline rules from _default_derived, _dark_derived, _light_derived */
+.fl-preview[data-fl-theme="default"] .purpleText {
+  text-shadow: #330066 1px 0, #330066 -1px 0, #330066 0 1px, #330066 0 -1px,
+    #330066 1px 1px, #330066 -1px 1px, #330066 1px -1px, #330066 -1px -1px;
+}
+
+.fl-preview[data-fl-theme="default"] .blackText {
+  text-shadow: #9898b0 1px 0, #9898b0 -1px 0, #9898b0 0 1px, #9898b0 0 -1px,
+    #9898b0 1px 1px, #9898b0 -1px 1px, #9898b0 1px -1px, #9898b0 -1px -1px;
+}
+
+.fl-preview[data-fl-theme="dark"] .blackText {
+  text-shadow: #999999 1px 0, #999999 -1px 0, #999999 0 1px, #999999 0 -1px,
+    #999999 1px 1px, #999999 -1px 1px, #999999 1px -1px, #999999 -1px -1px;
+}
+
+.fl-preview[data-fl-theme="light"] .whiteText {
+  text-shadow: #666666 1px 0, #666666 -1px 0, #666666 0 1px, #666666 0 -1px,
+    #666666 1px 1px, #666666 -1px 1px, #666666 1px -1px, #666666 -1px -1px;
+}
+
+/* Text sizing & scripts */
+.fl-preview .bigText {
+  font-size: 1.25em;
+  line-height: 1.35;
+}
+
+.fl-preview .smallText {
+  font-size: 0.85em;
+}
+
+.fl-preview sub {
+  position: static;
+  vertical-align: sub;
+  font-size: 0.78em;
+}
+
+.fl-preview sup {
+  position: static;
+  vertical-align: super;
+  font-size: 0.78em;
+}
+
+.fl-preview .fl-heading {
+  font-size: 1.55em;
+  font-weight: 700;
+  color: var(--fl-link);
+  margin: 0.35em 0 0.3em;
+  padding-bottom: 0.15em;
+  border-bottom: 1px solid var(--fl-border);
+  line-height: 1.25;
+}
+
+/* Alignment & indent */
+.fl-preview .leftText { display: block; text-align: left; }
+.fl-preview .centerText { display: block; text-align: center; }
+.fl-preview .rightText { display: block; text-align: right; }
+.fl-preview .justifyText { display: block; text-align: justify; }
+.fl-preview .indentText { padding-left: 5%; }
+
+/* Horizontal rule */
+.fl-preview hr {
+  border: 0;
+  border-top: 1px solid var(--fl-border);
+  margin: 10px 0;
+}
+
+/* Quote */
+.fl-preview .fl-quote {
+  margin: 8px 0;
+  padding: 9px 14px;
+  border-left: 3px solid var(--fl-border);
+  background: var(--fl-surface);
+  border-radius: 0 6px 6px 0;
+}
+
+.fl-preview .quoteHeader {
+  font-size: 0.82em;
+  font-weight: 700;
+  color: var(--fl-muted);
+  margin-bottom: 4px;
+}
+
+/* Interactive Collapse (CSS grid height animation — zero inline styles) */
+.fl-preview .bbcode-collapse {
+  margin: 8px 0;
+  border: 1px solid var(--fl-border);
+  border-radius: 6px;
+  background: var(--fl-surface);
+  overflow: hidden;
+  text-align: left;
+}
+
+.fl-preview .bbcode-collapse-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 0;
+  background: var(--fl-surface-alt);
+  color: inherit;
+  font: 700 0.94em/1.4 inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fl-preview .bbcode-collapse-header:hover {
+  filter: brightness(1.08);
+}
+
+.fl-preview .bbcode-collapse-chevron {
+  display: inline-block;
+  transition: transform 0.18s ease;
+  font-size: 0.9em;
+  color: var(--fl-muted);
+}
+
+.fl-preview .bbcode-collapse.is-open .bbcode-collapse-chevron {
+  transform: rotate(90deg);
+}
+
+.fl-preview .bbcode-collapse-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.2s ease;
+}
+
+.fl-preview .bbcode-collapse.is-open .bbcode-collapse-body {
+  grid-template-rows: 1fr;
+}
+
+.fl-preview .bbcode-collapse-inner {
+  overflow: hidden;
+  padding: 0 14px;
+  transition: padding 0.2s ease;
+}
+
+.fl-preview .bbcode-collapse.is-open .bbcode-collapse-inner {
+  padding: 10px 14px;
+  border-top: 1px solid var(--fl-border);
+}
+
+/* Interactive Spoiler */
+.fl-preview .fl-spoiler-trigger,
+.fl-preview .fl-spoiler-hide {
+  border: 0;
+  background: var(--fl-surface-alt);
+  color: var(--fl-link);
+  padding: 1px 7px;
+  border-radius: 4px;
+  font: 600 0.88em/1.4 inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.fl-preview .fl-spoiler-hide {
+  font-size: 0.78em;
+  color: var(--fl-muted);
+  text-decoration: none;
+  margin-left: 4px;
+}
+
+.fl-preview .fl-spoiler-hide:hover {
+  color: var(--fl-link-hover);
+  text-decoration: underline;
+}
+
+/* Links, URLs, Users */
+.fl-preview a {
+  color: var(--fl-link);
+  text-decoration: underline;
+  text-shadow: none;
+}
+
+.fl-preview a:hover {
+  color: var(--fl-link-hover);
+  text-decoration: none;
+}
+
+.fl-preview .fl-link-glyph {
+  font-size: 0.82em;
+  margin-right: 3px;
+  opacity: 0.8;
+}
+
+.fl-preview .link-domain {
+  color: var(--fl-muted);
+  font-size: 0.88em;
+  text-shadow: none;
+}
+
+.fl-preview .fl-url-bad {
+  color: var(--fl-red);
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 0.86em;
+}
+
+.fl-preview .character-link {
+  font-weight: 600;
+}
+
+/* Avatars & Eicons (live 50x50 or crisp offline badge) */
+.fl-preview .character-avatar.icon {
+  display: inline-block;
+  width: 50px;
+  height: 50px;
+  vertical-align: middle;
+  border-radius: 4px;
+  object-fit: cover;
+  margin: 0 2px;
+}
+
+.fl-preview .character-icon-link {
+  text-decoration: none;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.fl-preview .fl-media-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  margin: 0 2px;
+  border-radius: 5px;
+  border: 1px solid var(--fl-border);
+  background: var(--fl-surface-alt);
+  font-size: 0.8em;
+  vertical-align: middle;
+  text-decoration: none;
+}
+
+.fl-preview .fl-media-kind {
+  font: 700 0.78em/1 var(--mono, ui-monospace, monospace);
+  color: var(--fl-muted);
+  letter-spacing: 0.04em;
+}
+
+.fl-preview .fl-media-name {
+  font-weight: 600;
+  color: var(--fl-link);
+}
+
+.fl-preview .fl-inline-img-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 5px;
+  border: 1px dashed var(--fl-border);
+  background: var(--fl-surface);
+  color: var(--fl-muted);
+  font-size: 0.84em;
+}
+
+/* F-Chat channel & session tags */
+.fl-preview .fl-channel-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--fl-border);
+  background: var(--fl-surface-alt);
+  color: var(--fl-link);
+  font-weight: 600;
+  font-size: 0.9em;
+}
+
+.fl-preview .fl-channel-prefix {
+  color: var(--fl-muted);
+}
+
+/* Responsive [row] / [col] grid */
+.fl-preview .fl-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 6px 0;
+}
+
+.fl-preview .fl-col {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.fl-preview .fl-col-1 {
+  flex: 1 1 22%;
+  min-width: 140px;
+}
+
+.fl-preview .fl-col-2 {
+  flex: 1 1 30%;
+  min-width: 170px;
+}
+
+.fl-preview .fl-col-3 {
+  flex: 1 1 45%;
+  min-width: 210px;
+}
+
+.fl-preview .fl-empty-hint {
+  color: var(--fl-muted);
+  font-style: italic;
+}
