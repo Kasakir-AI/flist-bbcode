@@ -7,5 +7,4 @@ Sentry.init({
   environment: local ? 'development' : 'production',
   integrations: [Sentry.browserTracingIntegration()],
   tracesSampleRate: local ? 1.0 : 0.1,
-  enableLogs: true,
 });
