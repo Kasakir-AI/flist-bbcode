@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Strictly F-List-compatible BBCode editor, any-combination style & rainbow builder, and authentic Default/Dark/Light F-List live preview.">
   <meta name="color-scheme" content="dark">
   <title>F-List BBCode Studio — Kasakir</title>
@@ -48,9 +48,9 @@
 
   <main class="studio-shell">
     <!-- FORMATTER VIEW -->
-    <section id="view-formatter" class="studio-view" role="tabpanel" aria-labelledby="tab-formatter">
-      <!-- Any-Combination Style & Color Builder -->
-      <section class="panel panel-pad combo-panel" aria-label="Style and color combination builder">
+    <section id="view-formatter" class="studio-view" role="tabpanel" aria-labelledby="tab-formatter" data-phone-panel="edit">
+      <button id="styles-toggle" type="button" class="btn" aria-expanded="false" aria-controls="combo-panel">Styles</button>
+      <section id="combo-panel" class="panel panel-pad combo-panel" aria-label="Style and color combination builder">
         <div class="toolbar-row">
           <span class="row-label">Core</span>
           <button type="button" data-combo-flag="b" class="tag-btn btn-bold" title="Bold [b] (Ctrl+B)" aria-pressed="false">B</button>
@@ -124,7 +124,7 @@
 
       <!-- Split Editor & Authentic F-List Live Preview -->
       <div class="split-grid">
-        <section class="panel workspace-pane" aria-label="BBCode source editor">
+        <section class="panel workspace-pane editor-pane" aria-label="BBCode source editor">
           <div class="panel-head">
             <span class="panel-title">BBCode Editor</span>
             <div class="pane-actions">
@@ -165,7 +165,7 @@
           </div>
         </section>
 
-        <section class="panel workspace-pane" aria-label="Live F-List preview">
+        <section class="panel workspace-pane preview-pane" aria-label="Live F-List preview">
           <div class="panel-head">
             <span class="panel-title">Live F-List Preview</span>
             <div class="pane-actions">
@@ -183,6 +183,10 @@
 
           <div id="live-preview" class="fl-preview preview-viewport" data-fl-theme="default"></div>
         </section>
+      </div>
+      <div id="phone-switch" role="group" aria-label="Editor or preview">
+        <button id="phone-edit" type="button" class="btn" aria-pressed="true">Edit</button>
+        <button id="phone-preview" type="button" class="btn" aria-pressed="false">Preview</button>
       </div>
     </section>
 

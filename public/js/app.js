@@ -86,6 +86,8 @@ const copyModifier = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform |
 
 let toastTimer = null;
 let pendingShare = null;
+let stylesOpen = false;
+const phoneQuery = window.matchMedia('(max-width: 760px)');
 function showToast(msg) {
   const el = $('toast');
   el.textContent = msg;
@@ -700,6 +702,21 @@ function hideShareBar() {
   $('share-bar').hidden = true;
 }
 
+function syncPhoneLayout() {
+  const view = $('view-formatter');
+  const panel = view.dataset.phonePanel === 'preview' ? 'preview' : 'edit';
+  view.dataset.phonePanel = panel;
+  view.classList.toggle('styles-open', stylesOpen);
+  $('styles-toggle').setAttribute('aria-expanded', String(!phoneQuery.matches || stylesOpen));
+  $('phone-edit').setAttribute('aria-pressed', String(panel === 'edit'));
+  $('phone-preview').setAttribute('aria-pressed', String(panel === 'preview'));
+}
+
+function setPhonePanel(panel) {
+  $('view-formatter').dataset.phonePanel = panel;
+  syncPhoneLayout();
+}
+
 function clearShareFragment() {
   history.replaceState(null, '', `${location.pathname}${location.search}`);
 }
@@ -750,6 +767,7 @@ async function consumeShareLink() {
   }
   pendingShare = shared;
   switchView('formatter');
+  setPhonePanel('edit');
   $('share-bar').hidden = false;
 }
 
@@ -997,6 +1015,14 @@ function wireEvents() {
   // View tabs
   $('tab-formatter').addEventListener('click', () => switchView('formatter'));
   $('tab-rainbow').addEventListener('click', () => switchView('rainbow'));
+
+  $('styles-toggle').addEventListener('click', () => {
+    stylesOpen = !stylesOpen;
+    syncPhoneLayout();
+  });
+  $('phone-edit').addEventListener('click', () => setPhonePanel('edit'));
+  $('phone-preview').addEventListener('click', () => setPhonePanel('preview'));
+  phoneQuery.addEventListener('change', syncPhoneLayout);
 
   // Combo toggles
   document.querySelectorAll('[data-combo-flag]').forEach((btn) => {
@@ -1403,6 +1429,7 @@ function init() {
   setFListTheme(state.flTheme);
 
   sanitizeStateForMode();
+  syncPhoneLayout();
   updateModeControls();
   renderRainbowPaletteUI();
   updateComboUI();
