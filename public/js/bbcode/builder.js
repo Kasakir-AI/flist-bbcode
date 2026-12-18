@@ -169,7 +169,7 @@ export function wrapWithCombo(text, combo = {}, mode = MODES.PROFILE) {
   if (!valid) {
     throw new Error(errors.join(' '));
   }
-  const body = String(text ?? '');
+  let body = String(text ?? '');
   if (wrappers.length === 0) return body;
 
   const prefix = wrappers.map((w) => w.open).join('');
@@ -178,6 +178,11 @@ export function wrapWithCombo(text, combo = {}, mode = MODES.PROFILE) {
     .reverse()
     .map((w) => w.close)
     .join('');
+
+  if (body.startsWith(prefix) && body.endsWith(suffix) && body.length >= prefix.length + suffix.length) {
+    const inner = body.slice(prefix.length, body.length - suffix.length);
+    if (wrappers.every((w) => isBalanced(inner, w.tag))) body = inner;
+  }
 
   return `${prefix}${body}${suffix}`;
 }
@@ -201,7 +206,7 @@ export function previewComboSyntax(combo = {}, mode = MODES.PROFILE, placeholder
 
 function isBalanced(text, name) {
   let depth = 0;
-  for (const m of text.matchAll(new RegExp(`\\[(\\/?)${name}\\]`, 'gi'))) {
+  for (const m of text.matchAll(new RegExp(`\\[(\\/?)${name}(?:=[^\\]]*)?\\]`, 'gi'))) {
     depth += m[1] ? -1 : 1;
     if (depth < 0) return false;
   }
