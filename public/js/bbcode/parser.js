@@ -2,6 +2,7 @@
 // StandardBBCodeParser, and ChatBBCodeParser producing a pure AST + diagnostics.
 
 import {
+  KNOWN_TAG_NAMES,
   COLOR_PARAM_REGEX,
   FCHAT_ONLY_TAGS,
   FOREIGN_TAGS,
@@ -14,7 +15,6 @@ import {
   USERNAME_REGEX,
 } from './spec.js';
 
-const STRIPPABLE_TAGS = new Set([...TAG_SPEC_MAP.keys(), ...Object.keys(FOREIGN_TAGS)]);
 const MAX_DEPTH = 100;
 const URL_PATTERN = new RegExp(URL_FORMAT, 'gi');
 const URL_CLOSE = /\[\s*\/\s*url\s*\]/gi;
@@ -67,16 +67,26 @@ function tagHead(inside) {
 function linkOutsideTags(seg) {
   let out = '';
   let i = 0;
+  let closeAt = -1;
+  let openAt = -1;
+  let found = null;
   while (i < seg.length) {
     if (seg[i] === '[') {
-      const close = seg.indexOf(']', i + 1);
-      if (close === -1) {
-        out += seg.slice(i);
-        break;
+      if (closeAt !== -1 && closeAt <= i) closeAt = -1;
+      if (closeAt === -1) closeAt = seg.indexOf(']', i + 1);
+      if (openAt !== -1 && openAt <= i) openAt = -1;
+      if (openAt === -1) openAt = seg.indexOf('[', i + 1);
+      const isTag = closeAt !== -1
+        && (openAt === -1 || openAt > closeAt)
+        && KNOWN_TAG_NAMES.has(tagHead(seg.slice(i + 1, closeAt)).name);
+      if (!isTag) {
+        out += '[';
+        i += 1;
+        continue;
       }
-      const head = tagHead(seg.slice(i + 1, close));
-      out += seg.slice(i, close + 1);
-      i = close + 1;
+      const head = tagHead(seg.slice(i + 1, closeAt));
+      out += seg.slice(i, closeAt + 1);
+      i = closeAt + 1;
       if (head.name === 'url' && !head.close) {
         URL_CLOSE.lastIndex = i;
         const end = URL_CLOSE.exec(seg);
@@ -87,21 +97,24 @@ function linkOutsideTags(seg) {
       continue;
     }
 
-    URL_PATTERN.lastIndex = i;
-    const match = URL_PATTERN.exec(seg);
-    if (!match) {
-      out += seg.slice(i);
-      break;
+    if (!found || found.index < i) {
+      URL_PATTERN.lastIndex = i;
+      found = URL_PATTERN.exec(seg);
+      if (!found) {
+        out += seg.slice(i);
+        break;
+      }
     }
-    const bracket = seg.indexOf('[', i);
-    if (bracket !== -1 && bracket < match.index) {
-      out += seg.slice(i, bracket);
-      i = bracket;
+    if (openAt !== -1 && openAt <= i) openAt = -1;
+    if (openAt === -1) openAt = seg.indexOf('[', i);
+    if (openAt !== -1 && openAt < found.index) {
+      out += seg.slice(i, openAt);
+      i = openAt;
       continue;
     }
-    out += seg.slice(i, match.index);
-    out += `[url]${match[0]}[/url]`;
-    i = match.index + match[0].length;
+    out += seg.slice(i, found.index);
+    out += `[url]${found[0]}[/url]`;
+    i = found.index + found[0].length;
   }
   return out;
 }
@@ -122,7 +135,7 @@ export function stripAllTags(input) {
       out += src.slice(open);
       break;
     }
-    if (STRIPPABLE_TAGS.has(tagHead(src.slice(open + 1, close)).name)) {
+    if (KNOWN_TAG_NAMES.has(tagHead(src.slice(open + 1, close)).name)) {
       i = close + 1;
     } else {
       out += '[';

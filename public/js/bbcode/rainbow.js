@@ -3,7 +3,7 @@
 // Supports Per Letter, Per Word, Compact Bands, Per Line; Loop, Wave, Reverse;
 // Offset shifting; valid extra F-List formatting wrappers; and F-Chat's 50,000-byte limit for messages and ads.
 
-import { FLIST_LIMITS, MODES, OFFICIAL_COLOR_SET, RAINBOW_PRESETS } from './spec.js';
+import { FLIST_LIMITS, KNOWN_TAG_NAMES, MODES, OFFICIAL_COLOR_SET, RAINBOW_PRESETS } from './spec.js';
 import { wrapWithCombo } from './builder.js';
 
 export const RAINBOW_MODES = Object.freeze(['letter', 'word', 'bands', 'line']);
@@ -81,7 +81,7 @@ function tokenize(src) {
     if (src[i] === '[') {
       TAG_PATTERN.lastIndex = i;
       const match = TAG_PATTERN.exec(src);
-      if (match) {
+      if (match && KNOWN_TAG_NAMES.has(match[2].toLowerCase())) {
         if (i > textStart) tokens.push({ type: 'text', raw: src.slice(textStart, i) });
         tokens.push({
           type: 'tag',
@@ -101,14 +101,11 @@ function tokenize(src) {
 }
 
 function matchingClose(tokens, from, name) {
-  let depth = 1;
   for (let i = from; i < tokens.length; i++) {
     const tok = tokens[i];
-    if (tok.type !== 'tag' || tok.name !== name) continue;
-    depth += tok.closing ? -1 : 1;
-    if (depth === 0) return i;
+    if (tok.type === 'tag' && tok.closing && tok.name === name) return i;
   }
-  return -1;
+  return name === 'noparse' ? tokens.length - 1 : -1;
 }
 
 function textSegments(src) {

@@ -504,6 +504,9 @@ export const FOREIGN_TAGS = Object.freeze({
   video: 'F-List does not support [video] embeds. Link with [url=https://…] instead.',
 });
 
+// Every tag name the studio recognizes, F-List's own plus the foreign ones it warns about.
+export const KNOWN_TAG_NAMES = new Set([...TAG_SPEC_MAP.keys(), ...Object.keys(FOREIGN_TAGS)]);
+
 export function getTagsForMode(mode) {
   const m = mode === MODES.FCHAT ? MODES.FCHAT : MODES.PROFILE;
   return TAG_SPECS.filter((s) => s.modes.includes(m));
