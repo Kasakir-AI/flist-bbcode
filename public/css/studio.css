@@ -624,6 +624,22 @@ pre,
   color: var(--text);
 }
 
+.share-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--night);
+  font-size: 0.84rem;
+}
+
+.share-bar p {
+  margin: 0;
+}
+
 .editor-textarea {
   width: 100%;
   flex: 1;

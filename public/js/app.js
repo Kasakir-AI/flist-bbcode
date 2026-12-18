@@ -13,6 +13,7 @@ import { parseBBCode, stripAllTags, stripIncompatibleTags } from './bbcode/parse
 import { applyComboToSelection, previewComboSyntax, toggleSimpleTag, validateCombo, wrapWithCombo } from './bbcode/builder.js';
 import { buildColorCycle, generateRainbow, measureFChatLimits, pickColorAt } from './bbcode/rainbow.js';
 import { renderAstToFragment } from './bbcode/render.js';
+import { decodeShare, encodeShare } from './share.js';
 
 const STORAGE_KEY = 'kasakir.flist-bbcode.v1';
 
@@ -79,7 +80,12 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 
+const copyModifier = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || '')
+  ? 'Cmd'
+  : 'Ctrl';
+
 let toastTimer = null;
+let pendingShare = null;
 function showToast(msg) {
   const el = $('toast');
   el.textContent = msg;
@@ -663,6 +669,64 @@ function applyEditorEdit(edit) {
   return true;
 }
 
+function hideShareBar() {
+  pendingShare = null;
+  $('share-bar').hidden = true;
+}
+
+function clearShareFragment() {
+  history.replaceState(null, '', `${location.pathname}${location.search}`);
+}
+
+function applySharedText(shared, toast) {
+  const editor = $('bbcode-editor');
+  if (state.mode !== shared.mode) {
+    state.mode = shared.mode;
+    sanitizeStateForMode();
+    updateModeControls();
+    updateComboUI();
+    updateRainbowUI();
+  }
+  const applied = applyEditorEdit({
+    start: 0,
+    end: editor.value.length,
+    text: shared.text,
+    selectStart: 0,
+    selectEnd: 0,
+  });
+  hideShareBar();
+  if (applied) showToast(toast);
+  else updateEditorAndPreview();
+}
+
+async function consumeShareLink() {
+  if (location.hash.length <= 1) return;
+  const fragment = location.hash;
+  clearShareFragment();
+  const shared = await decodeShare(fragment);
+  if (!shared) {
+    showToast('That share link is broken or too long');
+    return;
+  }
+  const current = $('bbcode-editor').value;
+  const replaceNow = current.length === 0 || current === SAMPLE_TEMPLATES.profile || current === shared.text;
+  if (state.mode !== shared.mode) {
+    state.mode = shared.mode;
+    sanitizeStateForMode();
+    updateModeControls();
+    updateComboUI();
+    updateRainbowUI();
+    updateEditorAndPreview();
+  }
+  if (replaceNow) {
+    applySharedText(shared, 'Opened shared BBCode');
+    return;
+  }
+  pendingShare = shared;
+  switchView('formatter');
+  $('share-bar').hidden = false;
+}
+
 function insertAtCursor(snippet) {
   const editor = $('bbcode-editor');
   const start = editor.selectionStart ?? editor.value.length;
@@ -1107,6 +1171,31 @@ function wireEvents() {
     if (applied) showToast('Converted to plain text');
   });
 
+  $('share-editor').addEventListener('click', async () => {
+    const text = editor.value;
+    if (measureFChatLimits(text).bytes > FLIST_LIMITS.profile) {
+      showToast('Too long to share. Links hold up to 50,000 bytes.');
+      return;
+    }
+    const fragment = await encodeShare({ text, mode: state.mode });
+    const link = `${location.origin}${location.pathname}#${fragment}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      showToast('Link copied');
+    } catch {
+      history.replaceState(null, '', link);
+      showToast("Couldn't copy. The link is in the address bar.");
+    }
+  });
+
+  $('share-open').addEventListener('click', () => {
+    const shared = pendingShare;
+    if (!shared) return;
+    applySharedText(shared, `Opened shared BBCode. Press ${copyModifier}+Z to get your draft back.`);
+  });
+
+  $('share-keep').addEventListener('click', hideShareBar);
+
   // Copy editor BBCode
   $('copy-editor').addEventListener('click', async () => {
     try {
@@ -1294,6 +1383,10 @@ function init() {
   updateEditorAndPreview();
   updateRainbowUI();
   if (draftTrimmed) showToast('Your saved draft was over 200,000 characters, so it was trimmed');
+  window.addEventListener('hashchange', () => {
+    consumeShareLink();
+  });
+  consumeShareLink();
 }
 
 init();
