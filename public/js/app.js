@@ -8,7 +8,7 @@ import {
   isTagAllowedInMode,
 } from './bbcode/spec.js';
 import { parseBBCode, stripIncompatibleTags } from './bbcode/parser.js';
-import { applyComboToSelection, previewComboSyntax, validateCombo, wrapWithCombo } from './bbcode/builder.js';
+import { applyComboToSelection, previewComboSyntax, toggleSimpleTag, validateCombo, wrapWithCombo } from './bbcode/builder.js';
 import { buildColorCycle, generateRainbow, measureFChatLimits, pickColorAt } from './bbcode/rainbow.js';
 import { renderAstToFragment } from './bbcode/render.js';
 
@@ -936,18 +936,18 @@ function wireEvents() {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
     const map = {
-      b: { b: true },
-      i: { i: true },
-      u: { u: true },
-      s: { s: true },
-      k: { spoiler: true },
-      n: { noparse: true },
+      b: 'b',
+      i: 'i',
+      u: 'u',
+      s: 's',
+      k: 'spoiler',
+      n: 'noparse',
     };
     if (map[key]) {
       e.preventDefault();
-      const res = applyComboToSelection(editor.value, editor.selectionStart, editor.selectionEnd, map[key], state.mode, 'selection');
-      editor.value = res.text;
-      editor.setSelectionRange(res.selectionStart, res.selectionEnd);
+      const edit = toggleSimpleTag(editor.value, editor.selectionStart, editor.selectionEnd, map[key]);
+      editor.value = editor.value.slice(0, edit.start) + edit.text + editor.value.slice(edit.end);
+      editor.setSelectionRange(edit.selectStart, edit.selectEnd);
       updateEditorAndPreview();
     } else if (key === 'l') {
       e.preventDefault();

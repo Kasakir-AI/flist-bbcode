@@ -198,6 +198,61 @@ export function previewComboSyntax(combo = {}, mode = MODES.PROFILE, placeholder
   return { valid: true, errors: [], preview: `${prefix}${placeholder}${suffix}` };
 }
 
+export function toggleSimpleTag(fullText, selectionStart, selectionEnd, tag) {
+  const src = String(fullText ?? '');
+  const start = Math.max(0, Math.min(selectionStart ?? src.length, src.length));
+  const end = Math.max(start, Math.min(selectionEnd ?? start, src.length));
+  const name = String(tag).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const selected = src.slice(start, end);
+  const wrappedSelf = selected.match(new RegExp(`^\\[${name}\\]([\\s\\S]*)\\[\\/${name}\\]$`, 'i'));
+  if (wrappedSelf) {
+    const inner = wrappedSelf[1];
+    return {
+      start,
+      end,
+      text: inner,
+      selectStart: start,
+      selectEnd: start + inner.length,
+    };
+  }
+
+  const open = src.slice(0, start).match(new RegExp(`\\[${name}\\]$`, 'i'));
+  const close = src.slice(end).match(new RegExp(`^\\[\\/${name}\\]`, 'i'));
+  if (open && close) {
+    const regionStart = start - open[0].length;
+    const regionEnd = end + close[0].length;
+    return {
+      start: regionStart,
+      end: regionEnd,
+      text: selected,
+      selectStart: regionStart,
+      selectEnd: regionStart + selected.length,
+    };
+  }
+
+  const openTag = `[${tag}]`;
+  const closeTag = `[/${tag}]`;
+  if (start === end) {
+    const caret = start + openTag.length;
+    return {
+      start,
+      end,
+      text: openTag + closeTag,
+      selectStart: caret,
+      selectEnd: caret,
+    };
+  }
+
+  const wrapped = openTag + selected + closeTag;
+  return {
+    start,
+    end,
+    text: wrapped,
+    selectStart: start,
+    selectEnd: start + wrapped.length,
+  };
+}
+
 export function applyComboToSelection(fullText, selectionStart, selectionEnd, combo, mode = MODES.PROFILE, target = 'selection') {
   const src = String(fullText ?? '');
   if (target === 'all') {
