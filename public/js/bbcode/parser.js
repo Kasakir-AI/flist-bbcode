@@ -14,6 +14,7 @@ import {
   USERNAME_REGEX,
 } from './spec.js';
 
+const STRIPPABLE_TAGS = new Set([...TAG_SPEC_MAP.keys(), ...Object.keys(FOREIGN_TAGS)]);
 const MAX_DEPTH = 100;
 const URL_PATTERN = new RegExp(URL_FORMAT, 'gi');
 const URL_CLOSE = /\[\s*\/\s*url\s*\]/gi;
@@ -23,7 +24,7 @@ export function fixUrl(url) {
   if (/^www\./i.test(out)) {
     out = `https://${out}`;
   }
-  return out.replace(/ /g, '%20');
+  return out.replace(/ /g, '%20').replace(/\[/g, '%5B').replace(/\]/g, '%5D');
 }
 
 export function extractDomain(url) {
@@ -101,6 +102,32 @@ function linkOutsideTags(seg) {
     out += seg.slice(i, match.index);
     out += `[url]${match[0]}[/url]`;
     i = match.index + match[0].length;
+  }
+  return out;
+}
+
+export function stripAllTags(input) {
+  const src = String(input ?? '');
+  let out = '';
+  let i = 0;
+  while (i < src.length) {
+    const open = src.indexOf('[', i);
+    if (open === -1) {
+      out += src.slice(i);
+      break;
+    }
+    out += src.slice(i, open);
+    const close = src.indexOf(']', open + 1);
+    if (close === -1) {
+      out += src.slice(open);
+      break;
+    }
+    if (STRIPPABLE_TAGS.has(tagHead(src.slice(open + 1, close)).name)) {
+      i = close + 1;
+    } else {
+      out += '[';
+      i = open + 1;
+    }
   }
   return out;
 }

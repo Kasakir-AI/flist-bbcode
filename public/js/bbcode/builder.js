@@ -124,7 +124,8 @@ export function getComboWrappers(combo = {}, mode = MODES.PROFILE) {
     wrappers.push({ tag: 'noparse', open: '[noparse]', close: '[/noparse]' });
   }
   if (combo.collapse !== undefined && combo.collapse !== null && combo.collapse !== false) {
-    const title = typeof combo.collapse === 'string' && combo.collapse.trim() ? combo.collapse.trim() : 'Details';
+    const raw = typeof combo.collapse === 'string' ? combo.collapse : 'Details';
+    const title = raw.replace(/[[\]]/g, '').trim() || 'Details';
     wrappers.push({ tag: 'collapse', open: `[collapse=${title}]`, close: '[/collapse]' });
   }
   if (combo.quote) {

@@ -7,7 +7,7 @@ import {
   TAG_SPECS,
   isTagAllowedInMode,
 } from './bbcode/spec.js';
-import { parseBBCode, stripIncompatibleTags } from './bbcode/parser.js';
+import { parseBBCode, stripAllTags, stripIncompatibleTags } from './bbcode/parser.js';
 import { applyComboToSelection, previewComboSyntax, toggleSimpleTag, validateCombo, wrapWithCombo } from './bbcode/builder.js';
 import { buildColorCycle, generateRainbow, measureFChatLimits, pickColorAt } from './bbcode/rainbow.js';
 import { renderAstToFragment } from './bbcode/render.js';
@@ -998,7 +998,7 @@ function wireEvents() {
 
   // Strip all BBCode to plain text
   $('strip-all-tags').addEventListener('click', () => {
-    const text = editor.value.replace(/\[\/?[a-z0-9]+(?:\s*=[^\]]*)?\]/gi, '');
+    const text = stripAllTags(editor.value);
     applyEditorEdit({
       start: 0,
       end: editor.value.length,
