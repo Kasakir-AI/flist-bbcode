@@ -114,25 +114,35 @@ test('extra formatting wrappers follow valid F-List nesting and enforce mode rul
   );
 });
 
-test('measureFChatLimits tracks 1,200 RP Ad and 4,096 Chat Message thresholds accurately', () => {
-  const small = measureFChatLimits('[color=red]Hello[/color]');
-  assert.equal(small.status, 'ok');
-  assert.equal(small.overRpAd, false);
-  assert.equal(small.overChat, false);
+test('measureFChatLimits reports the 50,000-byte F-Chat limit', () => {
+  assert.deepEqual(measureFChatLimits('a'.repeat(1000)), {
+    chars: 1000,
+    bytes: 1000,
+    limit: 50000,
+    over: false,
+    pct: 2,
+  });
 
-  const adOverflow = measureFChatLimits('a'.repeat(1201));
-  assert.equal(adOverflow.status, 'over-ad');
-  assert.equal(adOverflow.overRpAd, true);
-  assert.equal(adOverflow.overChat, false);
+  assert.deepEqual(measureFChatLimits('a'.repeat(50000)), {
+    chars: 50000,
+    bytes: 50000,
+    limit: 50000,
+    over: false,
+    pct: 100,
+  });
 
-  const chatOverflow = measureFChatLimits('a'.repeat(4097));
-  assert.equal(chatOverflow.status, 'over-chat');
-  assert.equal(chatOverflow.overRpAd, true);
-  assert.equal(chatOverflow.overChat, true);
+  assert.deepEqual(measureFChatLimits('a'.repeat(50001)), {
+    chars: 50001,
+    bytes: 50001,
+    limit: 50000,
+    over: true,
+    pct: 100,
+  });
 
-  // UTF-8 byte count catches multi-byte characters accurately.
   const multi = measureFChatLimits('✦'.repeat(500));
   assert.equal(multi.chars, 500);
   assert.equal(multi.bytes, 1500);
-  assert.equal(multi.overRpAd, true);
+  assert.ok(multi.bytes > multi.chars);
+  assert.equal(multi.over, false);
+  assert.equal(multi.limit, 50000);
 });
