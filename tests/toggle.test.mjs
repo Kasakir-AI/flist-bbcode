@@ -45,3 +45,12 @@ test('uppercase simple tags unwrap', () => {
   assert.equal(next.text, 'x');
   assert.equal(next.text.slice(next.selectionStart, next.selectionEnd), 'x');
 });
+
+test('a selection spanning two sibling tags is wrapped, never unbalanced', () => {
+  const src = '[b]one[/b] and [b]two[/b]';
+  const whole = applyEdit(src, toggleSimpleTag(src, 0, src.length, 'b')).text;
+  assert.equal(whole, `[b]${src}[/b]`);
+
+  const middle = applyEdit(src, toggleSimpleTag(src, 3, 21, 'b')).text;
+  assert.equal(middle, '[b][b]one[/b] and [b]two[/b][/b]');
+});
