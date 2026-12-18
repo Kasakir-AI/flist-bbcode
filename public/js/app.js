@@ -562,15 +562,32 @@ function updateRainbowUI() {
   $('rb-limit-tip').hidden = !(lim.overRpAd && rb.granularity === 'letter');
 }
 
+function applyEditorEdit(edit) {
+  const editor = $('bbcode-editor');
+  editor.focus();
+  editor.setSelectionRange(edit.start, edit.end);
+  const applied = edit.text === ''
+    ? document.execCommand('delete')
+    : document.execCommand('insertText', false, edit.text);
+  if (!applied) {
+    editor.setRangeText(edit.text, edit.start, edit.end);
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  editor.setSelectionRange(edit.selectStart, edit.selectEnd);
+}
+
 function insertAtCursor(snippet) {
   const editor = $('bbcode-editor');
   const start = editor.selectionStart ?? editor.value.length;
   const end = editor.selectionEnd ?? start;
-  editor.value = editor.value.slice(0, start) + snippet + editor.value.slice(end);
   const caret = start + snippet.length;
-  editor.focus();
-  editor.setSelectionRange(caret, caret);
-  updateEditorAndPreview();
+  applyEditorEdit({
+    start,
+    end,
+    text: snippet,
+    selectStart: caret,
+    selectEnd: caret,
+  });
 }
 
 function renderReferenceDrawer() {
@@ -890,28 +907,37 @@ function wireEvents() {
         const s = editor.selectionStart ?? editor.value.length;
         const e = editor.selectionEnd ?? s;
         if (target === 'all') {
-          editor.value = applyComboFormatting(editor.value || 'Sample F-List text');
-          editor.setSelectionRange(0, editor.value.length);
+          const text = applyComboFormatting(editor.value || 'Sample F-List text');
+          applyEditorEdit({
+            start: 0,
+            end: editor.value.length,
+            text,
+            selectStart: 0,
+            selectEnd: text.length,
+          });
         } else {
           const sel = editor.value.slice(s, e);
           const wrapped = applyComboFormatting(sel || 'Sample F-List text');
-          editor.value = editor.value.slice(0, s) + wrapped + editor.value.slice(e);
-          editor.setSelectionRange(s, s + wrapped.length);
+          applyEditorEdit({
+            start: s,
+            end: e,
+            text: wrapped,
+            selectStart: s,
+            selectEnd: s + wrapped.length,
+          });
         }
       } else {
-        const res = applyComboToSelection(
-          editor.value,
-          editor.selectionStart,
-          editor.selectionEnd,
-          buildComboObject(),
-          state.mode,
-          target,
-        );
-        editor.value = res.text;
-        editor.setSelectionRange(res.selectionStart, res.selectionEnd);
+        const s = editor.selectionStart ?? editor.value.length;
+        const e = editor.selectionEnd ?? s;
+        const res = applyComboToSelection(editor.value, s, e, buildComboObject(), state.mode, target);
+        applyEditorEdit({
+          start: target === 'all' ? 0 : s,
+          end: target === 'all' ? editor.value.length : e,
+          text: target === 'all' ? res.text : res.text.slice(res.selectionStart, res.selectionEnd),
+          selectStart: res.selectionStart,
+          selectEnd: res.selectionEnd,
+        });
       }
-      editor.focus();
-      updateEditorAndPreview();
       showToast(target === 'all' ? 'Wrapped all text' : 'Wrapped selection');
     } catch (err) {
       showToast(err.message);
@@ -946,9 +972,7 @@ function wireEvents() {
     if (map[key]) {
       e.preventDefault();
       const edit = toggleSimpleTag(editor.value, editor.selectionStart, editor.selectionEnd, map[key]);
-      editor.value = editor.value.slice(0, edit.start) + edit.text + editor.value.slice(edit.end);
-      editor.setSelectionRange(edit.selectStart, edit.selectEnd);
-      updateEditorAndPreview();
+      applyEditorEdit(edit);
     } else if (key === 'l') {
       e.preventDefault();
       insertAtCursor(SNIPPETS.url);
@@ -959,7 +983,6 @@ function wireEvents() {
   $('template-select').addEventListener('change', (e) => {
     const key = e.target.value;
     if (!key || !SAMPLE_TEMPLATES[key]) return;
-    editor.value = SAMPLE_TEMPLATES[key];
     if (key === 'fchatAd' && state.mode !== MODES.FCHAT) {
       state.mode = MODES.FCHAT;
       sanitizeStateForMode();
@@ -967,22 +990,41 @@ function wireEvents() {
       updateComboUI();
       updateRainbowUI();
     }
+    const text = SAMPLE_TEMPLATES[key];
+    applyEditorEdit({
+      start: 0,
+      end: editor.value.length,
+      text,
+      selectStart: 0,
+      selectEnd: 0,
+    });
     e.target.value = '';
-    updateEditorAndPreview();
     showToast('Loaded template');
   });
 
   // Strip incompatible tags (one-click mode cleanup)
   $('strip-incompatible').addEventListener('click', () => {
-    editor.value = stripIncompatibleTags(editor.value, state.mode);
-    updateEditorAndPreview();
+    const text = stripIncompatibleTags(editor.value, state.mode);
+    applyEditorEdit({
+      start: 0,
+      end: editor.value.length,
+      text,
+      selectStart: 0,
+      selectEnd: 0,
+    });
     showToast(`Stripped incompatible tags for ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profiles'}`);
   });
 
   // Strip all BBCode to plain text
   $('strip-all-tags').addEventListener('click', () => {
-    editor.value = editor.value.replace(/\[\/?[a-z0-9]+(?:\s*=[^\]]*)?\]/gi, '');
-    updateEditorAndPreview();
+    const text = editor.value.replace(/\[\/?[a-z0-9]+(?:\s*=[^\]]*)?\]/gi, '');
+    applyEditorEdit({
+      start: 0,
+      end: editor.value.length,
+      text,
+      selectStart: 0,
+      selectEnd: 0,
+    });
     showToast('Converted to plain text');
   });
 
@@ -1106,9 +1148,14 @@ function wireEvents() {
   $('rb-replace').addEventListener('click', () => {
     const out = $('rb-output').textContent;
     if (!out) return;
-    editor.value = out;
+    applyEditorEdit({
+      start: 0,
+      end: editor.value.length,
+      text: out,
+      selectStart: 0,
+      selectEnd: 0,
+    });
     switchView('formatter');
-    updateEditorAndPreview();
     showToast('Replaced editor with rainbow BBCode');
   });
 
