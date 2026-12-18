@@ -1228,13 +1228,19 @@ function wireEvents() {
       showToast('Too long to share. Links hold up to 50,000 bytes.');
       return;
     }
-    const fragment = await encodeShare({ text, mode: state.mode });
-    const link = `${location.origin}${location.pathname}#${fragment}`;
+    const linkPromise = encodeShare({ text, mode: state.mode })
+      .then((fragment) => `${location.origin}${location.pathname}#${fragment}`);
     try {
-      await navigator.clipboard.writeText(link);
+      // Start the write inside the click: Safari rejects a clipboard write that begins after an await.
+      if (typeof ClipboardItem === 'function' && navigator.clipboard?.write) {
+        const blob = linkPromise.then((link) => new Blob([link], { type: 'text/plain' }));
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+      } else {
+        await navigator.clipboard.writeText(await linkPromise);
+      }
       showToast('Link copied');
     } catch {
-      history.replaceState(null, '', link);
+      history.replaceState(null, '', await linkPromise);
       showToast("Couldn't copy. The link is in the address bar.");
     }
   });
