@@ -637,7 +637,7 @@ function applyEditorEdit(edit) {
   const next = editor.value.slice(0, edit.start) + edit.text + editor.value.slice(edit.end);
   if (!fitsEditorLimit(next)) {
     showToast('That edit would be too long');
-    return;
+    return false;
   }
   editor.focus();
   editor.setSelectionRange(edit.start, edit.end);
@@ -649,6 +649,7 @@ function applyEditorEdit(edit) {
     editor.dispatchEvent(new Event('input', { bubbles: true }));
   }
   editor.setSelectionRange(edit.selectStart, edit.selectEnd);
+  return true;
 }
 
 function insertAtCursor(snippet) {
@@ -656,7 +657,7 @@ function insertAtCursor(snippet) {
   const start = editor.selectionStart ?? editor.value.length;
   const end = editor.selectionEnd ?? start;
   const caret = start + snippet.length;
-  applyEditorEdit({
+  return applyEditorEdit({
     start,
     end,
     text: snippet,
@@ -742,7 +743,7 @@ function renderReferenceDrawer() {
     insertBtn.textContent = allowedNow ? 'Insert Example' : `Locked in ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profile'} Mode`;
     insertBtn.addEventListener('click', () => {
       switchView('formatter');
-      insertAtCursor(spec.example);
+      if (!insertAtCursor(spec.example)) return;
       closeDrawer();
       showToast(`Inserted [${spec.tag}] example`);
     });
@@ -862,7 +863,7 @@ function initSwatchesAndColors() {
     btn.title = `Insert [color=${col}]${col}[/color]`;
     btn.addEventListener('click', () => {
       switchView('formatter');
-      insertAtCursor(`[color=${col}]${col}[/color]`);
+      if (!insertAtCursor(`[color=${col}]${col}[/color]`)) return;
       closeDrawer();
       showToast(`Inserted [color=${col}]`);
     });
@@ -969,12 +970,13 @@ function wireEvents() {
   const handleWrap = (target) => {
     const editor = $('bbcode-editor');
     try {
+      let applied;
       if (state.combo.rainbow) {
         const s = editor.selectionStart ?? editor.value.length;
         const e = editor.selectionEnd ?? s;
         if (target === 'all') {
           const text = applyComboFormatting(editor.value || 'Sample F-List text');
-          applyEditorEdit({
+          applied = applyEditorEdit({
             start: 0,
             end: editor.value.length,
             text,
@@ -984,7 +986,7 @@ function wireEvents() {
         } else {
           const sel = editor.value.slice(s, e);
           const wrapped = applyComboFormatting(sel || 'Sample F-List text');
-          applyEditorEdit({
+          applied = applyEditorEdit({
             start: s,
             end: e,
             text: wrapped,
@@ -996,7 +998,7 @@ function wireEvents() {
         const s = editor.selectionStart ?? editor.value.length;
         const e = editor.selectionEnd ?? s;
         const res = applyComboToSelection(editor.value, s, e, buildComboObject(), state.mode, target);
-        applyEditorEdit({
+        applied = applyEditorEdit({
           start: target === 'all' ? 0 : s,
           end: target === 'all' ? editor.value.length : e,
           text: target === 'all' ? res.text : res.text.slice(res.selectionStart, res.selectionEnd),
@@ -1004,7 +1006,7 @@ function wireEvents() {
           selectEnd: res.selectionEnd,
         });
       }
-      showToast(target === 'all' ? 'Wrapped all text' : 'Wrapped selection');
+      if (applied) showToast(target === 'all' ? 'Wrapped all text' : 'Wrapped selection');
     } catch (err) {
       showToast(err.message);
     }
@@ -1057,7 +1059,7 @@ function wireEvents() {
       updateRainbowUI();
     }
     const text = SAMPLE_TEMPLATES[key];
-    applyEditorEdit({
+    const applied = applyEditorEdit({
       start: 0,
       end: editor.value.length,
       text,
@@ -1065,33 +1067,33 @@ function wireEvents() {
       selectEnd: 0,
     });
     e.target.value = '';
-    showToast('Loaded template');
+    if (applied) showToast('Loaded template');
   });
 
   // Strip incompatible tags (one-click mode cleanup)
   $('strip-incompatible').addEventListener('click', () => {
     const text = stripIncompatibleTags(editor.value, state.mode);
-    applyEditorEdit({
+    const applied = applyEditorEdit({
       start: 0,
       end: editor.value.length,
       text,
       selectStart: 0,
       selectEnd: 0,
     });
-    showToast(`Stripped incompatible tags for ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profiles'}`);
+    if (applied) showToast(`Stripped incompatible tags for ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profiles'}`);
   });
 
   // Strip all BBCode to plain text
   $('strip-all-tags').addEventListener('click', () => {
     const text = stripAllTags(editor.value);
-    applyEditorEdit({
+    const applied = applyEditorEdit({
       start: 0,
       end: editor.value.length,
       text,
       selectStart: 0,
       selectEnd: 0,
     });
-    showToast('Converted to plain text');
+    if (applied) showToast('Converted to plain text');
   });
 
   // Copy editor BBCode
@@ -1207,22 +1209,21 @@ function wireEvents() {
     const out = $('rb-output').textContent;
     if (!out) return;
     switchView('formatter');
-    insertAtCursor(out);
-    showToast('Inserted rainbow BBCode into editor');
+    if (insertAtCursor(out)) showToast('Inserted rainbow BBCode into editor');
   });
 
   $('rb-replace').addEventListener('click', () => {
     const out = $('rb-output').textContent;
     if (!out) return;
     switchView('formatter');
-    applyEditorEdit({
+    const applied = applyEditorEdit({
       start: 0,
       end: editor.value.length,
       text: out,
       selectStart: 0,
       selectEnd: 0,
     });
-    showToast('Replaced editor with rainbow BBCode');
+    if (applied) showToast('Replaced editor with rainbow BBCode');
   });
 
   $('rb-copy').addEventListener('click', async () => {
