@@ -1319,17 +1319,26 @@ pre,
   }
 
   .studio-top-inner {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 8px;
     padding-top: 8px;
     padding-bottom: 8px;
   }
 
   .top-controls {
-    flex: 1 1 auto;
+    flex: 1 1 100%;
     min-width: 0;
     flex-wrap: nowrap;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .top-controls > * {
+    flex: 0 0 auto;
+  }
+
+  .top-controls .seg-btn {
+    white-space: nowrap;
   }
 
   .seg-btn,
@@ -1429,6 +1438,12 @@ pre,
 
   #phone-switch .btn {
     flex: 1;
+  }
+
+  #phone-switch .btn[aria-pressed="true"] {
+    background: var(--coat);
+    border-color: var(--coat);
+    color: #1b151c;
   }
 
   .toast {
