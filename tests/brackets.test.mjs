@@ -46,3 +46,11 @@ test('rainbow colors ordinary bracketed words like [OOC]', () => {
   assert.ok(out.includes('[color=red][[/color]') || out.includes('[color=red]['), out);
   assert.ok(!out.startsWith('[OOC]'), out);
 });
+
+test('autolinking stays fast at the editor size limit', () => {
+  for (const input of ['['.repeat(200000), 'https://a.co '.repeat(15000), '[b]'.repeat(66000)]) {
+    const started = performance.now();
+    parseBBCode(input, { mode: 'profile' });
+    assert.ok(performance.now() - started < 400, `${input.slice(0, 12)}… took too long`);
+  }
+});

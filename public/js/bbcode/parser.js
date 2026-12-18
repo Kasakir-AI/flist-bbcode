@@ -67,17 +67,19 @@ function tagHead(inside) {
 function linkOutsideTags(seg) {
   let out = '';
   let i = 0;
+  const next = (ch, from) => {
+    const at = seg.indexOf(ch, from);
+    return at === -1 ? seg.length : at;
+  };
   let closeAt = -1;
   let openAt = -1;
   let found = null;
   while (i < seg.length) {
     if (seg[i] === '[') {
-      if (closeAt !== -1 && closeAt <= i) closeAt = -1;
-      if (closeAt === -1) closeAt = seg.indexOf(']', i + 1);
-      if (openAt !== -1 && openAt <= i) openAt = -1;
-      if (openAt === -1) openAt = seg.indexOf('[', i + 1);
-      const isTag = closeAt !== -1
-        && (openAt === -1 || openAt > closeAt)
+      if (closeAt <= i) closeAt = next(']', i + 1);
+      if (openAt <= i) openAt = next('[', i + 1);
+      const isTag = closeAt < seg.length
+        && openAt > closeAt
         && KNOWN_TAG_NAMES.has(tagHead(seg.slice(i + 1, closeAt)).name);
       if (!isTag) {
         out += '[';
@@ -105,9 +107,8 @@ function linkOutsideTags(seg) {
         break;
       }
     }
-    if (openAt !== -1 && openAt <= i) openAt = -1;
-    if (openAt === -1) openAt = seg.indexOf('[', i);
-    if (openAt !== -1 && openAt < found.index) {
+    if (openAt < i) openAt = next('[', i);
+    if (openAt < found.index) {
       out += seg.slice(i, openAt);
       i = openAt;
       continue;
