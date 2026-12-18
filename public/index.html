@@ -272,25 +272,18 @@
 
         <div id="rb-preview" class="fl-preview rb-preview-box" data-fl-theme="default"></div>
 
-        <div class="limit-meter" aria-label="F-Chat character limit indicator">
+        <div class="limit-meter" aria-label="F-Chat byte limit">
           <div class="limit-meter-head">
-            <span id="rb-limit-status" class="diag-ok">✓ Fits F-Chat RP Ad (1,200) &amp; Chat Message (4,096)</span>
+            <span id="rb-limit-status" class="diag-ok">✓ Fits an F-Chat message or ad (50,000 bytes)</span>
             <span id="rb-char-count" class="limit-pill">0 chars</span>
           </div>
           <div class="limit-bars">
             <div class="meter-col">
               <div class="meter-labels">
-                <span>F-Chat RP Ad (LRP)</span>
-                <span id="rb-ad-label">0 / 1,200</span>
+                <span>F-Chat message or ad</span>
+                <span id="rb-fchat-label">0 / 50,000</span>
               </div>
-              <progress id="rb-ad-bar" class="meter-track" max="1200" value="0"></progress>
-            </div>
-            <div class="meter-col">
-              <div class="meter-labels">
-                <span>F-Chat Message (MSG)</span>
-                <span id="rb-chat-label">0 / 4,096</span>
-              </div>
-              <progress id="rb-chat-bar" class="meter-track" max="4096" value="0"></progress>
+              <progress id="rb-fchat-bar" class="meter-track" max="50000" value="0"></progress>
             </div>
           </div>
           <div id="rb-limit-tip" class="limit-tip" hidden>

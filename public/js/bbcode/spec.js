@@ -34,10 +34,9 @@ export const MODES = Object.freeze({
   FCHAT: 'fchat',
 });
 
+// F-Chat's server variables chat_max and lfrp_max, counted in UTF-8 bytes, read from the live F-Chat counter on 2026-12-18.
 export const FLIST_LIMITS = Object.freeze({
-  rpAd: 1200,
-  chatMessage: 4096,
-  privateMessage: 50000,
+  fchat: 50000,
   profile: 50000,
 });
 

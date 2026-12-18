@@ -1,7 +1,7 @@
 // F-List Rainbow Text Generator
 // Strictly uses only F-List's 12 official lowercase color names (never hex codes).
 // Supports Per Letter, Per Word, Compact Bands, Per Line; Loop, Wave, Reverse;
-// Offset shifting; valid extra F-List formatting wrappers; and F-Chat 1,200 / 4,096 limit tracking.
+// Offset shifting; valid extra F-List formatting wrappers; and F-Chat's 50,000-byte limit for messages and ads.
 
 import { FLIST_LIMITS, MODES, OFFICIAL_COLOR_SET, RAINBOW_PRESETS } from './spec.js';
 import { wrapWithCombo } from './builder.js';
@@ -61,26 +61,10 @@ export function measureFChatLimits(bbcode) {
   const str = String(bbcode ?? '');
   const chars = str.length;
   const bytes = utf8Encoder.encode(str).length;
-  const rpAdLimit = FLIST_LIMITS.rpAd;
-  const chatLimit = FLIST_LIMITS.chatMessage;
-  const overRpAd = bytes > rpAdLimit;
-  const overChat = bytes > chatLimit;
-
-  let status = 'ok';
-  if (overChat) status = 'over-chat';
-  else if (overRpAd) status = 'over-ad';
-
-  return {
-    chars,
-    bytes,
-    rpAdLimit,
-    chatLimit,
-    overRpAd,
-    overChat,
-    rpAdPct: Math.min(100, Math.round((bytes / rpAdLimit) * 100)),
-    chatPct: Math.min(100, Math.round((bytes / chatLimit) * 100)),
-    status,
-  };
+  const limit = FLIST_LIMITS.fchat;
+  const over = bytes > limit;
+  const pct = Math.min(100, Math.round((bytes / limit) * 100));
+  return { chars, bytes, limit, over, pct };
 }
 
 function generatePerLetter(text, cycle, offset) {

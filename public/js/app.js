@@ -8,7 +8,7 @@ import {
   isTagAllowedInMode,
 } from './bbcode/spec.js';
 import { parseBBCode, stripIncompatibleTags } from './bbcode/parser.js';
-import { applyComboToSelection, previewComboSyntax, validateCombo, wrapWithCombo } from './bbcode/builder.js';
+import { applyComboToSelection, previewComboSyntax, toggleSimpleTag, validateCombo, wrapWithCombo } from './bbcode/builder.js';
 import { buildColorCycle, generateRainbow, measureFChatLimits, pickColorAt } from './bbcode/rainbow.js';
 import { renderAstToFragment } from './bbcode/render.js';
 
@@ -325,12 +325,16 @@ function updateEditorAndPreview() {
   const pill = $('editor-limit-pill');
   pill.classList.remove('is-warn', 'is-over');
   if (state.mode === MODES.FCHAT) {
-    const byteNote = limits.bytes !== limits.chars ? ` (${limits.bytes} B)` : '';
-    pill.textContent = `${limits.chars.toLocaleString()}${byteNote} · RP Ad 1,200 / Chat 4,096`;
-    if (limits.overChat) pill.classList.add('is-over');
-    else if (limits.overRpAd) pill.classList.add('is-warn');
+    const cap = FLIST_LIMITS.fchat.toLocaleString('en-US');
+    pill.textContent = limits.chars === limits.bytes
+      ? `${limits.bytes.toLocaleString('en-US')} / ${cap} bytes`
+      : `${limits.chars.toLocaleString('en-US')} chars · ${limits.bytes.toLocaleString('en-US')} / ${cap} bytes`;
+    if (limits.over) pill.classList.add('is-over');
   } else {
-    pill.textContent = `${limits.chars.toLocaleString()} / ${FLIST_LIMITS.profile.toLocaleString()} chars`;
+    const cap = FLIST_LIMITS.profile.toLocaleString('en-US');
+    pill.textContent = limits.chars === limits.bytes
+      ? `${limits.chars.toLocaleString('en-US')} / ${cap} chars`
+      : `${limits.chars.toLocaleString('en-US')} chars · ${limits.bytes.toLocaleString('en-US')} / ${cap} bytes`;
     if (limits.bytes > FLIST_LIMITS.profile) pill.classList.add('is-over');
   }
 
@@ -523,54 +527,61 @@ function updateRainbowUI() {
     prevEl.appendChild(renderAstToFragment(parsed.ast, { liveMedia: state.liveMedia }));
   }
 
-  // Update F-Chat 1,200 / 4,096 limit bars.
   const lim = result.limits;
   const statusEl = $('rb-limit-status');
   const countPill = $('rb-char-count');
-  const adBar = $('rb-ad-bar');
-  const chatBar = $('rb-chat-bar');
+  const bar = $('rb-fchat-bar');
+  const cap = FLIST_LIMITS.fchat.toLocaleString('en-US');
 
   countPill.classList.remove('is-warn', 'is-over');
-  adBar.classList.remove('is-warn', 'is-over');
-  chatBar.classList.remove('is-warn', 'is-over');
+  bar.classList.remove('is-warn', 'is-over');
 
-  const byteNote = lim.bytes !== lim.chars ? ` (${lim.bytes} B)` : '';
-  countPill.textContent = `${lim.chars.toLocaleString()} chars${byteNote}`;
-  $('rb-ad-label').textContent = `${lim.bytes.toLocaleString()} / 1,200`;
-  $('rb-chat-label').textContent = `${lim.bytes.toLocaleString()} / 4,096`;
-  adBar.value = Math.min(1200, lim.bytes);
-  chatBar.value = Math.min(4096, lim.bytes);
+  const byteNote = lim.bytes !== lim.chars ? ` (${lim.bytes.toLocaleString('en-US')} B)` : '';
+  countPill.textContent = `${lim.chars.toLocaleString('en-US')} chars${byteNote}`;
+  $('rb-fchat-label').textContent = `${lim.bytes.toLocaleString('en-US')} / ${cap}`;
+  bar.max = FLIST_LIMITS.fchat;
+  bar.value = Math.min(FLIST_LIMITS.fchat, lim.bytes);
 
-  if (lim.overChat) {
+  if (lim.over) {
     statusEl.className = 'diag-warn';
-    statusEl.textContent = '⚠ Exceeds F-Chat 4,096 char chat limit (profile/PM only unless shortened)';
+    statusEl.textContent = `⚠ Over F-Chat's ${cap}-byte limit for messages and ads`;
     countPill.classList.add('is-over');
-    adBar.classList.add('is-over');
-    chatBar.classList.add('is-over');
-  } else if (lim.overRpAd) {
-    statusEl.className = 'diag-warn';
-    statusEl.textContent = '⚠ Over F-Chat 1,200 RP Ad limit (fits 4,096 chat messages)';
-    countPill.classList.add('is-warn');
-    adBar.classList.add('is-over');
-    if (lim.chatPct >= 80) chatBar.classList.add('is-warn');
+    bar.classList.add('is-over');
   } else {
     statusEl.className = 'diag-ok';
-    statusEl.textContent = '✓ Fits F-Chat RP Ad (1,200) & Chat Message (4,096)';
-    if (lim.rpAdPct >= 80) adBar.classList.add('is-warn');
+    statusEl.textContent = `✓ Fits an F-Chat message or ad (${cap} bytes)`;
+    if (lim.pct >= 80) bar.classList.add('is-warn');
   }
 
-  $('rb-limit-tip').hidden = !(lim.overRpAd && rb.granularity === 'letter');
+  $('rb-limit-tip').hidden = !(lim.over && rb.granularity === 'letter');
+}
+
+function applyEditorEdit(edit) {
+  const editor = $('bbcode-editor');
+  editor.focus();
+  editor.setSelectionRange(edit.start, edit.end);
+  const applied = edit.text === ''
+    ? document.execCommand('delete')
+    : document.execCommand('insertText', false, edit.text);
+  if (!applied) {
+    editor.setRangeText(edit.text, edit.start, edit.end);
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  editor.setSelectionRange(edit.selectStart, edit.selectEnd);
 }
 
 function insertAtCursor(snippet) {
   const editor = $('bbcode-editor');
   const start = editor.selectionStart ?? editor.value.length;
   const end = editor.selectionEnd ?? start;
-  editor.value = editor.value.slice(0, start) + snippet + editor.value.slice(end);
   const caret = start + snippet.length;
-  editor.focus();
-  editor.setSelectionRange(caret, caret);
-  updateEditorAndPreview();
+  applyEditorEdit({
+    start,
+    end,
+    text: snippet,
+    selectStart: caret,
+    selectEnd: caret,
+  });
 }
 
 function renderReferenceDrawer() {
@@ -890,28 +901,37 @@ function wireEvents() {
         const s = editor.selectionStart ?? editor.value.length;
         const e = editor.selectionEnd ?? s;
         if (target === 'all') {
-          editor.value = applyComboFormatting(editor.value || 'Sample F-List text');
-          editor.setSelectionRange(0, editor.value.length);
+          const text = applyComboFormatting(editor.value || 'Sample F-List text');
+          applyEditorEdit({
+            start: 0,
+            end: editor.value.length,
+            text,
+            selectStart: 0,
+            selectEnd: text.length,
+          });
         } else {
           const sel = editor.value.slice(s, e);
           const wrapped = applyComboFormatting(sel || 'Sample F-List text');
-          editor.value = editor.value.slice(0, s) + wrapped + editor.value.slice(e);
-          editor.setSelectionRange(s, s + wrapped.length);
+          applyEditorEdit({
+            start: s,
+            end: e,
+            text: wrapped,
+            selectStart: s,
+            selectEnd: s + wrapped.length,
+          });
         }
       } else {
-        const res = applyComboToSelection(
-          editor.value,
-          editor.selectionStart,
-          editor.selectionEnd,
-          buildComboObject(),
-          state.mode,
-          target,
-        );
-        editor.value = res.text;
-        editor.setSelectionRange(res.selectionStart, res.selectionEnd);
+        const s = editor.selectionStart ?? editor.value.length;
+        const e = editor.selectionEnd ?? s;
+        const res = applyComboToSelection(editor.value, s, e, buildComboObject(), state.mode, target);
+        applyEditorEdit({
+          start: target === 'all' ? 0 : s,
+          end: target === 'all' ? editor.value.length : e,
+          text: target === 'all' ? res.text : res.text.slice(res.selectionStart, res.selectionEnd),
+          selectStart: res.selectionStart,
+          selectEnd: res.selectionEnd,
+        });
       }
-      editor.focus();
-      updateEditorAndPreview();
       showToast(target === 'all' ? 'Wrapped all text' : 'Wrapped selection');
     } catch (err) {
       showToast(err.message);
@@ -936,19 +956,17 @@ function wireEvents() {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
     const map = {
-      b: { b: true },
-      i: { i: true },
-      u: { u: true },
-      s: { s: true },
-      k: { spoiler: true },
-      n: { noparse: true },
+      b: 'b',
+      i: 'i',
+      u: 'u',
+      s: 's',
+      k: 'spoiler',
+      n: 'noparse',
     };
     if (map[key]) {
       e.preventDefault();
-      const res = applyComboToSelection(editor.value, editor.selectionStart, editor.selectionEnd, map[key], state.mode, 'selection');
-      editor.value = res.text;
-      editor.setSelectionRange(res.selectionStart, res.selectionEnd);
-      updateEditorAndPreview();
+      const edit = toggleSimpleTag(editor.value, editor.selectionStart, editor.selectionEnd, map[key]);
+      applyEditorEdit(edit);
     } else if (key === 'l') {
       e.preventDefault();
       insertAtCursor(SNIPPETS.url);
@@ -959,7 +977,6 @@ function wireEvents() {
   $('template-select').addEventListener('change', (e) => {
     const key = e.target.value;
     if (!key || !SAMPLE_TEMPLATES[key]) return;
-    editor.value = SAMPLE_TEMPLATES[key];
     if (key === 'fchatAd' && state.mode !== MODES.FCHAT) {
       state.mode = MODES.FCHAT;
       sanitizeStateForMode();
@@ -967,22 +984,41 @@ function wireEvents() {
       updateComboUI();
       updateRainbowUI();
     }
+    const text = SAMPLE_TEMPLATES[key];
+    applyEditorEdit({
+      start: 0,
+      end: editor.value.length,
+      text,
+      selectStart: 0,
+      selectEnd: 0,
+    });
     e.target.value = '';
-    updateEditorAndPreview();
     showToast('Loaded template');
   });
 
   // Strip incompatible tags (one-click mode cleanup)
   $('strip-incompatible').addEventListener('click', () => {
-    editor.value = stripIncompatibleTags(editor.value, state.mode);
-    updateEditorAndPreview();
+    const text = stripIncompatibleTags(editor.value, state.mode);
+    applyEditorEdit({
+      start: 0,
+      end: editor.value.length,
+      text,
+      selectStart: 0,
+      selectEnd: 0,
+    });
     showToast(`Stripped incompatible tags for ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profiles'}`);
   });
 
   // Strip all BBCode to plain text
   $('strip-all-tags').addEventListener('click', () => {
-    editor.value = editor.value.replace(/\[\/?[a-z0-9]+(?:\s*=[^\]]*)?\]/gi, '');
-    updateEditorAndPreview();
+    const text = editor.value.replace(/\[\/?[a-z0-9]+(?:\s*=[^\]]*)?\]/gi, '');
+    applyEditorEdit({
+      start: 0,
+      end: editor.value.length,
+      text,
+      selectStart: 0,
+      selectEnd: 0,
+    });
     showToast('Converted to plain text');
   });
 
@@ -1106,9 +1142,14 @@ function wireEvents() {
   $('rb-replace').addEventListener('click', () => {
     const out = $('rb-output').textContent;
     if (!out) return;
-    editor.value = out;
     switchView('formatter');
-    updateEditorAndPreview();
+    applyEditorEdit({
+      start: 0,
+      end: editor.value.length,
+      text: out,
+      selectStart: 0,
+      selectEnd: 0,
+    });
     showToast('Replaced editor with rainbow BBCode');
   });
 
