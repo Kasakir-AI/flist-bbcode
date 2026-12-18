@@ -129,8 +129,8 @@ export const TAG_SPECS = Object.freeze([
     noClosingTag: false,
     syntax: '[color=cyan]text[/color]',
     example: '[color=cyan]Colored text[/color]',
-    description: 'Applies one of F-List\'s 12 official lowercase color names: red, orange, yellow, green, cyan, blue, purple, pink, white, gray, brown, black. Hex codes and uppercase names are rejected.',
-    nestingNote: 'Allowed inside [big], [small], [heading], [sub], and [sup]. Parameter is strictly case-sensitive.',
+    description: 'Applies one of 12 lowercase color names: red, orange, yellow, green, cyan, blue, purple, pink, white, gray, brown, black. Hex codes and uppercase names are rejected.',
+    nestingNote: 'Allowed inside [big], [small], [heading], [sub], and [sup]. The name must be lowercase.',
     shortcut: 'Ctrl+D',
   },
   {
@@ -429,7 +429,7 @@ export const TAG_SPECS = Object.freeze([
     noClosingTag: true,
     syntax: '[hr]',
     example: '[hr]',
-    description: 'Inserts a horizontal divider line. Self-closing — do not add [/hr].',
+    description: 'Inserts a horizontal divider line. Self-closing. Do not add [/hr].',
     nestingNote: 'Profiles/Forums only. Self-closing tag (no closing tag).',
     shortcut: '',
   },
@@ -542,13 +542,13 @@ export const TEMPLATES = Object.freeze([
     group: 'Profiles',
     mode: MODES.PROFILE,
     text: `[center][heading][color=cyan]F-List BBCode Studio[/color][/heading]
-[small][color=gray]Strictly F-List-compatible BBCode — 12 official lowercase colors only[/color][/small][/center]
+[small][color=gray]F-List BBCode, with the 12 lowercase colors[/color][/small][/center]
 [hr]
 [row]
 [col=3]
 [b][color=pink]Character Overview[/color][/b]
 [indent]Write in [b]bold[/b], [i]italics[/i], [u]underline[/u], [s]strike[/s], [sup]superscript[/sup], or [sub]subscript[/sub].
-Links render authentically: [url=https://wiki.f-list.net/List_of_BBCode_tags]F-List BBCode Wiki[/url]
+Links: [url=https://wiki.f-list.net/List_of_BBCode_tags]F-List BBCode Wiki[/url]
 Profile mention: [user]Example[/user] [icon]Example[/icon] [eicon]flist[/eicon][/indent]
 [/col]
 [col=3]
@@ -624,14 +624,14 @@ Write a few lines about how you like to be contacted.
 [hr]
 [justify]Deep beneath the glass spires sits a vault of forgotten star charts. Travelers who cross the threshold leave a token at the lantern post before descending.[/justify]
 
-[collapse=Chapter I — Arrival]
+[collapse=Chapter I. Arrival]
 [left][b][color=yellow]Setting Notes[/color][/b]
 [indent]• Rain-slicked basalt steps lit by cyan lanterns
 • Whispered treaties etched in bronze
 • [spoiler]The archivist never sleeps.[/spoiler][/indent][/left]
 [/collapse]
 
-[collapse=Chapter II — Hooks & Rumors]
+[collapse=Chapter II. Hooks and rumors]
 [left][quote]Three ships vanished past the outer buoy, yet their beacons still chime at midnight.[/quote][/left]
 [/collapse]`,
   },

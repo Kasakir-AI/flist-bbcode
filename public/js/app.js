@@ -275,7 +275,7 @@ function updateComboUI() {
   if (errors.length > 0) {
     conflictEl.textContent = `⚠ ${errors.join(' ')}`;
     conflictEl.hidden = false;
-    formulaEl.textContent = 'Resolve the F-List nesting conflict above to apply.';
+    formulaEl.textContent = 'Fix the nesting conflict above, then wrap.';
     $('apply-selection').disabled = true;
     $('apply-all').disabled = true;
     return;
@@ -295,7 +295,7 @@ function updateComboUI() {
     const syn = previewComboSyntax(comboObj, state.mode, 'text');
     formulaEl.textContent =
       syn.preview === 'text'
-        ? 'Select any combination of styles & colors above, then wrap your selection or all text.'
+        ? 'Pick styles above, then wrap the selection or everything.'
         : syn.preview;
   }
 }
@@ -327,7 +327,7 @@ function paintEditor() {
   if (raw.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'fl-empty-hint';
-    empty.textContent = 'Your authentic F-List preview will appear here as you type…';
+    empty.textContent = 'The preview shows up here as you type.';
     previewEl.appendChild(empty);
   } else {
     previewEl.appendChild(
@@ -344,7 +344,7 @@ function paintEditor() {
 
   if (parsed.warnings.length === 0) {
     statusEl.className = 'diag-ok';
-    statusEl.textContent = `✓ 100% F-List ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profile & Forum'}-compatible`;
+    statusEl.textContent = state.mode === MODES.FCHAT ? '✓ Works in F-Chat' : '✓ Works on profiles and forums';
     listEl.hidden = true;
     listEl.textContent = '';
   } else {
@@ -375,7 +375,7 @@ function paintEditor() {
 
   if (parsed.incompatibleTags.length > 0) {
     stripBtn.hidden = false;
-    stripBtn.textContent = `Strip Incompatible (${parsed.incompatibleTags.map((t) => `[${t}]`).join(', ')})`;
+    stripBtn.textContent = `Strip incompatible (${parsed.incompatibleTags.map((t) => `[${t}]`).join(', ')})`;
   } else {
     stripBtn.hidden = true;
   }
@@ -438,7 +438,7 @@ function renderRainbowPaletteUI() {
   if (state.rainbow.colors.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'seq-empty';
-    empty.textContent = 'Add official F-List colors below to build a custom sequence.';
+    empty.textContent = 'Add colors below to build your own sequence.';
     seqBox.appendChild(empty);
   } else {
     state.rainbow.colors.forEach((col, idx) => {
@@ -615,7 +615,7 @@ function paintRainbow() {
   if (!result.bbcode) {
     const hint = document.createElement('span');
     hint.className = 'fl-empty-hint';
-    hint.textContent = 'Type text on the left to preview your F-List rainbow BBCode…';
+    hint.textContent = 'Type on the left to see the rainbow here.';
     prevEl.appendChild(hint);
   } else {
     const parsed = parseBBCode(result.bbcode, { mode: state.mode });
@@ -639,12 +639,12 @@ function paintRainbow() {
 
   if (lim.over) {
     statusEl.className = 'diag-warn';
-    statusEl.textContent = `⚠ Over F-Chat's ${cap}-byte limit for messages and ads`;
+    statusEl.textContent = `Too long for F-Chat. Messages and ads hold ${cap} bytes.`;
     countPill.classList.add('is-over');
     bar.classList.add('is-over');
   } else {
     statusEl.className = 'diag-ok';
-    statusEl.textContent = `✓ Fits an F-Chat message or ad (${cap} bytes)`;
+    statusEl.textContent = '✓ Fits in an F-Chat message or ad';
     if (lim.pct >= 80) bar.classList.add('is-warn');
   }
 
@@ -819,18 +819,18 @@ function renderReferenceDrawer() {
 
     const name = document.createElement('span');
     name.className = 'ref-tag-name';
-    name.textContent = `[${spec.tag}] — ${spec.name}`;
+    name.textContent = `[${spec.tag}] ${spec.name}`;
 
     const badge = document.createElement('span');
     if (spec.modes.length === 2) {
       badge.className = 'mode-badge is-both';
-      badge.textContent = 'Profiles & F-Chat';
+      badge.textContent = 'Profiles and F-Chat';
     } else if (spec.modes[0] === MODES.FCHAT) {
       badge.className = 'mode-badge is-fchat';
-      badge.textContent = 'F-Chat Only';
+      badge.textContent = 'F-Chat only';
     } else {
       badge.className = 'mode-badge is-profile';
-      badge.textContent = 'Profiles Only';
+      badge.textContent = 'Profiles only';
     }
 
     top.appendChild(name);
@@ -859,7 +859,7 @@ function renderReferenceDrawer() {
     insertBtn.className = 'btn btn-sm';
     const allowedNow = isTagAllowedInMode(spec.tag, state.mode);
     insertBtn.disabled = !allowedNow;
-    insertBtn.textContent = allowedNow ? 'Insert Example' : `Locked in ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profile'} Mode`;
+    insertBtn.textContent = allowedNow ? 'Insert example' : `Locked in ${state.mode === MODES.FCHAT ? 'F-Chat' : 'profile'} mode`;
     insertBtn.addEventListener('click', () => {
       switchView('formatter');
       if (!insertAtCursor(spec.example)) return;
@@ -1040,7 +1040,7 @@ function wireEvents() {
       if (next && state.combo.script) {
         const cleared = state.combo.script;
         state.combo.script = '';
-        showToast(`Cleared [${cleared}] — F-List forbids nesting with [${next}]`);
+        showToast(`Turned off [${cleared}]. F-List doesn't allow it with [${next}].`);
       }
       updateComboUI();
     });
@@ -1053,7 +1053,7 @@ function wireEvents() {
       if (next && state.combo.size) {
         const cleared = state.combo.size;
         state.combo.size = '';
-        showToast(`Cleared [${cleared}] — F-List forbids nesting with [${next}]`);
+        showToast(`Turned off [${cleared}]. F-List doesn't allow it with [${next}].`);
       }
       updateComboUI();
     });
@@ -1193,7 +1193,7 @@ function wireEvents() {
       selectStart: 0,
       selectEnd: 0,
     });
-    if (applied) showToast('Loaded template');
+    if (applied) showToast('Template loaded');
   });
 
   // Strip incompatible tags (one-click mode cleanup)
@@ -1206,7 +1206,7 @@ function wireEvents() {
       selectStart: 0,
       selectEnd: 0,
     });
-    if (applied) showToast(`Stripped incompatible tags for ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profiles'}`);
+    if (applied) showToast(`Stripped incompatible tags for ${state.mode === MODES.FCHAT ? 'F-Chat' : 'profiles'}.`);
   });
 
   // Strip all BBCode to plain text
@@ -1254,7 +1254,7 @@ function wireEvents() {
       showToast('Copied BBCode to clipboard');
     } catch {
       editor.select();
-      showToast('Selected BBCode — press Ctrl/Cmd+C');
+      showToast(`Text selected. Press ${copyModifier}+C to copy.`);
     }
   });
 
@@ -1268,7 +1268,7 @@ function wireEvents() {
     state.liveMedia = e.target.checked;
     updateEditorAndPreview();
     updateRainbowUI();
-    showToast(state.liveMedia ? 'Live F-List avatars & eicons enabled' : 'Offline avatar/eicon badges enabled');
+    showToast(state.liveMedia ? 'Live avatars and eicons are on' : 'Showing avatar and eicon badges');
   });
 
   // Rainbow controls
@@ -1276,12 +1276,12 @@ function wireEvents() {
   $('rb-use-selection').addEventListener('click', () => {
     const sel = editor.value.slice(editor.selectionStart, editor.selectionEnd).trim();
     if (!sel) {
-      showToast('Select text in the Formatter editor first');
+      showToast('Select text in the editor first');
       return;
     }
     $('rb-input').value = sel.slice(0, STUDIO_LIMITS.rainbowInputChars);
     updateRainbowUI();
-    showToast('Loaded editor selection');
+    showToast('Selection loaded');
   });
 
   $('rb-reverse-seq').addEventListener('click', () => {
@@ -1353,7 +1353,7 @@ function wireEvents() {
   $('rb-switch-bands').addEventListener('click', () => {
     state.rainbow.granularity = 'bands';
     updateRainbowUI();
-    showToast('Switched to Compact Bands');
+    showToast('Using compact bands');
   });
 
   $('rb-insert').addEventListener('click', () => {
@@ -1384,7 +1384,7 @@ function wireEvents() {
       await navigator.clipboard.writeText(out);
       showToast('Copied rainbow BBCode');
     } catch {
-      showToast('Copy failed — select from the output box');
+      showToast(`Couldn't copy. Select the text and press ${copyModifier}+C.`);
     }
   });
 

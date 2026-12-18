@@ -367,8 +367,6 @@ pre,
 
 .panel-title {
   font: 700 0.74rem/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--quiet);
 }
 
@@ -388,8 +386,6 @@ pre,
 
 .row-label {
   font: 700 0.7rem/1 var(--mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--muted);
   margin-right: 2px;
   user-select: none;

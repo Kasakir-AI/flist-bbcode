@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "F-List BBCode Studio — strictly F-List-compatible BBCode editor, style & rainbow generator, and authentic live theme preview.",
+  "description": "Write F-List BBCode with a live preview and rainbow text.",
   "license": "MIT",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
