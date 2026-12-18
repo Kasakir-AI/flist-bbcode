@@ -658,6 +658,9 @@ function applyEditorEdit(edit) {
     showToast('That edit would be too long');
     return false;
   }
+  // The browser records undo only for a visible, focused editor.
+  if (state.view !== 'formatter') switchView('formatter');
+  if ($('view-formatter').dataset.phonePanel === 'preview') setPhonePanel('edit');
   editor.focus();
   editor.setSelectionRange(edit.start, edit.end);
   const applied = edit.text === ''
@@ -699,7 +702,10 @@ function fillTemplateSelect() {
 
 function hideShareBar() {
   pendingShare = null;
-  $('share-bar').hidden = true;
+  const bar = $('share-bar');
+  const hadFocus = bar.contains(document.activeElement);
+  bar.hidden = true;
+  if (hadFocus) $('bbcode-editor').focus();
 }
 
 function syncPhoneLayout() {
@@ -753,14 +759,6 @@ async function consumeShareLink() {
   }
   const current = $('bbcode-editor').value;
   const replaceNow = current.length === 0 || current === defaultSampleText() || current === shared.text;
-  if (state.mode !== shared.mode) {
-    state.mode = shared.mode;
-    sanitizeStateForMode();
-    updateModeControls();
-    updateComboUI();
-    updateRainbowUI();
-    updateEditorAndPreview();
-  }
   if (replaceNow) {
     applySharedText(shared, 'Opened shared BBCode');
     return;
@@ -769,6 +767,7 @@ async function consumeShareLink() {
   switchView('formatter');
   setPhonePanel('edit');
   $('share-bar').hidden = false;
+  $('share-open').focus();
 }
 
 function insertAtCursor(snippet) {
