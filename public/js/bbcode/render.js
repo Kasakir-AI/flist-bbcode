@@ -1,6 +1,8 @@
 // Safe, CSP-strict DOM renderer for parsed F-List BBCode AST.
 // Uses zero innerHTML and zero inline styles; authentic F-List interactive [spoiler] and [collapse].
 
+import { STUDIO_LIMITS } from './spec.js';
+
 const FLIST_SITE = 'https://www.f-list.net';
 const FLIST_STATIC = 'https://static.f-list.net';
 
@@ -257,6 +259,10 @@ function renderNode(doc, node, options) {
       a.title = node.value;
 
       if (options.liveMedia) {
+        if (options.imagesLeft <= 0) {
+          return doc.createTextNode(`[icon]${node.value}[/icon]`);
+        }
+        options.imagesLeft -= 1;
         const img = doc.createElement('img');
         img.src = `${FLIST_STATIC}/images/avatar/${encodeURIComponent(node.value.toLowerCase())}.png`;
         img.alt = node.value;
@@ -275,6 +281,10 @@ function renderNode(doc, node, options) {
     }
     case 'eicon': {
       if (options.liveMedia) {
+        if (options.imagesLeft <= 0) {
+          return doc.createTextNode(`[eicon]${node.value}[/eicon]`);
+        }
+        options.imagesLeft -= 1;
         const img = doc.createElement('img');
         const ext = options.animateEicons === false ? 'png' : 'gif';
         img.src = `${FLIST_STATIC}/images/eicon/${encodeURIComponent(node.value.toLowerCase())}.${ext}`;
@@ -328,10 +338,11 @@ function renderNode(doc, node, options) {
 
 export function renderAstToFragment(ast, options = {}) {
   const doc = options.document || document;
+  const renderOptions = { ...options, imagesLeft: STUDIO_LIMITS.livePreviewImages };
   const root = doc.createElement('span');
   root.className = 'bbcode';
   for (const child of ast.children || []) {
-    const rendered = renderNode(doc, child, options);
+    const rendered = renderNode(doc, child, renderOptions);
     if (rendered) root.appendChild(rendered);
   }
   return root;

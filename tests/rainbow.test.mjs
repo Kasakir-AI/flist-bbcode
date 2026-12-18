@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MODES, OFFICIAL_COLOR_SET, RAINBOW_PRESETS } from '../public/js/bbcode/spec.js';
 import { parseBBCode } from '../public/js/bbcode/parser.js';
-import { buildColorCycle, generateRainbow, measureFChatLimits } from '../public/js/bbcode/rainbow.js';
+import {
+  buildColorCycle,
+  generateRainbow,
+  measureFChatLimits,
+  RAINBOW_MODES,
+  RAINBOW_PATTERNS,
+} from '../public/js/bbcode/rainbow.js';
 
 test('all presets use exclusively F-List 12 official lowercase colors', () => {
   assert.ok(RAINBOW_PRESETS.length >= 10);
@@ -145,4 +151,162 @@ test('measureFChatLimits reports the 50,000-byte F-Chat limit', () => {
   assert.ok(multi.bytes > multi.chars);
   assert.equal(multi.over, false);
   assert.equal(multi.limit, 50000);
+});
+
+const CLASSIC = ['red', 'orange', 'yellow', 'green', 'cyan', 'blue', 'purple', 'pink'];
+
+const PLAIN_TEXT_OUTPUTS = [
+  ['letter', 'loop', 'te', '[color=red]t[/color][color=orange]e[/color]'],
+  ['letter', 'loop', 'Hello world', '[color=red]H[/color][color=orange]e[/color][color=yellow]l[/color][color=green]l[/color][color=cyan]o[/color] [color=blue]w[/color][color=purple]o[/color][color=pink]r[/color][color=red]l[/color][color=orange]d[/color]'],
+  ['letter', 'loop', 'line one\nline two', '[color=red]l[/color][color=orange]i[/color][color=yellow]n[/color][color=green]e[/color] [color=cyan]o[/color][color=blue]n[/color][color=purple]e[/color]\n[color=pink]l[/color][color=red]i[/color][color=orange]n[/color][color=yellow]e[/color] [color=green]t[/color][color=cyan]w[/color][color=blue]o[/color]'],
+  ['letter', 'wave', 'te', '[color=red]t[/color][color=orange]e[/color]'],
+  ['letter', 'wave', 'Hello world', '[color=red]H[/color][color=orange]e[/color][color=yellow]l[/color][color=green]l[/color][color=cyan]o[/color] [color=blue]w[/color][color=purple]o[/color][color=pink]r[/color][color=purple]l[/color][color=blue]d[/color]'],
+  ['letter', 'wave', 'line one\nline two', '[color=red]l[/color][color=orange]i[/color][color=yellow]n[/color][color=green]e[/color] [color=cyan]o[/color][color=blue]n[/color][color=purple]e[/color]\n[color=pink]l[/color][color=purple]i[/color][color=blue]n[/color][color=cyan]e[/color] [color=green]t[/color][color=yellow]w[/color][color=orange]o[/color]'],
+  ['letter', 'reverse', 'te', '[color=pink]t[/color][color=purple]e[/color]'],
+  ['letter', 'reverse', 'Hello world', '[color=pink]H[/color][color=purple]e[/color][color=blue]l[/color][color=cyan]l[/color][color=green]o[/color] [color=yellow]w[/color][color=orange]o[/color][color=red]r[/color][color=pink]l[/color][color=purple]d[/color]'],
+  ['letter', 'reverse', 'line one\nline two', '[color=pink]l[/color][color=purple]i[/color][color=blue]n[/color][color=cyan]e[/color] [color=green]o[/color][color=yellow]n[/color][color=orange]e[/color]\n[color=red]l[/color][color=pink]i[/color][color=purple]n[/color][color=blue]e[/color] [color=cyan]t[/color][color=green]w[/color][color=yellow]o[/color]'],
+  ['word', 'loop', 'te', '[color=red]te[/color]'],
+  ['word', 'loop', 'Hello world', '[color=red]Hello[/color] [color=orange]world[/color]'],
+  ['word', 'loop', 'line one\nline two', '[color=red]line[/color] [color=orange]one[/color]\n[color=yellow]line[/color] [color=green]two[/color]'],
+  ['word', 'wave', 'te', '[color=red]te[/color]'],
+  ['word', 'wave', 'Hello world', '[color=red]Hello[/color] [color=orange]world[/color]'],
+  ['word', 'wave', 'line one\nline two', '[color=red]line[/color] [color=orange]one[/color]\n[color=yellow]line[/color] [color=green]two[/color]'],
+  ['word', 'reverse', 'te', '[color=pink]te[/color]'],
+  ['word', 'reverse', 'Hello world', '[color=pink]Hello[/color] [color=purple]world[/color]'],
+  ['word', 'reverse', 'line one\nline two', '[color=pink]line[/color] [color=purple]one[/color]\n[color=blue]line[/color] [color=cyan]two[/color]'],
+  ['bands', 'loop', 'te', '[color=red]t[/color][color=orange]e[/color]'],
+  ['bands', 'loop', 'Hello world', '[color=red]He[/color][color=orange]l[/color][color=yellow]l[/color][color=green]o[/color] [color=cyan]wo[/color][color=blue]r[/color][color=purple]l[/color][color=pink]d[/color]'],
+  ['bands', 'loop', 'line one\nline two', '[color=red]li[/color][color=orange]ne[/color] [color=yellow]on[/color][color=green]e[/color]\n[color=cyan]li[/color][color=blue]ne[/color] [color=purple]tw[/color][color=pink]o[/color]'],
+  ['bands', 'wave', 'te', '[color=red]t[/color][color=orange]e[/color]'],
+  ['bands', 'wave', 'Hello world', '[color=red]H[/color][color=orange]e[/color][color=yellow]l[/color][color=green]l[/color][color=cyan]o[/color] [color=blue]w[/color][color=purple]o[/color][color=pink]r[/color][color=purple]l[/color][color=blue]d[/color]'],
+  ['bands', 'wave', 'line one\nline two', '[color=red]l[/color][color=orange]i[/color][color=yellow]n[/color][color=green]e[/color] [color=cyan]o[/color][color=blue]n[/color][color=purple]e[/color]\n[color=pink]l[/color][color=purple]i[/color][color=blue]n[/color][color=cyan]e[/color] [color=green]t[/color][color=yellow]w[/color][color=orange]o[/color]'],
+  ['bands', 'reverse', 'te', '[color=pink]t[/color][color=purple]e[/color]'],
+  ['bands', 'reverse', 'Hello world', '[color=pink]He[/color][color=purple]l[/color][color=blue]l[/color][color=cyan]o[/color] [color=green]wo[/color][color=yellow]r[/color][color=orange]l[/color][color=red]d[/color]'],
+  ['bands', 'reverse', 'line one\nline two', '[color=pink]li[/color][color=purple]ne[/color] [color=blue]on[/color][color=cyan]e[/color]\n[color=green]li[/color][color=yellow]ne[/color] [color=orange]tw[/color][color=red]o[/color]'],
+  ['line', 'loop', 'te', '[color=red]te[/color]'],
+  ['line', 'loop', 'Hello world', '[color=red]Hello world[/color]'],
+  ['line', 'loop', 'line one\nline two', '[color=red]line one[/color]\n[color=orange]line two[/color]'],
+  ['line', 'wave', 'te', '[color=red]te[/color]'],
+  ['line', 'wave', 'Hello world', '[color=red]Hello world[/color]'],
+  ['line', 'wave', 'line one\nline two', '[color=red]line one[/color]\n[color=orange]line two[/color]'],
+  ['line', 'reverse', 'te', '[color=pink]te[/color]'],
+  ['line', 'reverse', 'Hello world', '[color=pink]Hello world[/color]'],
+  ['line', 'reverse', 'line one\nline two', '[color=pink]line one[/color]\n[color=purple]line two[/color]'],
+];
+
+test('plain text rainbow output is unchanged for every granularity and pattern', () => {
+  for (const [granularity, pattern, text, expected] of PLAIN_TEXT_OUTPUTS) {
+    const res = generateRainbow(text, { colors: CLASSIC, granularity, pattern });
+    assert.equal(res.bbcode, expected, `${granularity}/${pattern} ${JSON.stringify(text)}`);
+  }
+});
+
+const REWRAP_INPUTS = ['te', 'Hello world', '[b]Bold[/b] and plain', 'line one\nline two'];
+
+test('applying the rainbow twice matches applying it once', () => {
+  for (const preset of RAINBOW_PRESETS) {
+    for (const granularity of RAINBOW_MODES) {
+      for (const pattern of RAINBOW_PATTERNS) {
+        const options = { preset: preset.id, granularity, pattern };
+        for (const text of REWRAP_INPUTS) {
+          const once = generateRainbow(text, options);
+          const twice = generateRainbow(once.bbcode, options);
+          assert.equal(
+            twice.bbcode,
+            once.bbcode,
+            `${preset.id}/${granularity}/${pattern} ${JSON.stringify(text)}`,
+          );
+          for (const mode of [MODES.PROFILE, MODES.FCHAT]) {
+            const parsed = parseBBCode(once.bbcode, { mode });
+            assert.equal(
+              parsed.warnings.length,
+              0,
+              `${preset.id}/${granularity}/${pattern} ${mode} ${JSON.stringify(text)} ${parsed.warnings[0]?.message ?? ''}`,
+            );
+          }
+        }
+      }
+    }
+  }
+});
+
+test('rainbow colors letters and leaves formatting tags in place', () => {
+  const letter = generateRainbow('[b]hi[/b] there', {
+    colors: CLASSIC,
+    granularity: 'letter',
+  });
+  assert.equal(
+    letter.bbcode,
+    '[b][color=red]h[/color][color=orange]i[/color][/b] [color=yellow]t[/color][color=green]h[/color][color=cyan]e[/color][color=blue]r[/color][color=purple]e[/color]',
+  );
+
+  const word = generateRainbow('[b]hi[/b] there', {
+    colors: CLASSIC,
+    granularity: 'word',
+  });
+  assert.equal(word.bbcode, '[b][color=red]hi[/color][/b] [color=orange]there[/color]');
+
+  const line = generateRainbow('[b]hi[/b] there', {
+    colors: CLASSIC,
+    granularity: 'line',
+  });
+  assert.equal(line.bbcode, '[b][color=red]hi[/color][/b][color=red] there[/color]');
+
+  const bands = generateRainbow('[b]ABCD[/b]EFGH', {
+    colors: ['red', 'yellow', 'cyan'],
+    granularity: 'bands',
+  });
+  assert.equal(
+    bands.bbcode,
+    '[b][color=red]ABC[/color][color=yellow]D[/color][/b][color=yellow]EF[/color][color=cyan]GH[/color]',
+  );
+
+  const replaced = generateRainbow('[color=blue]te[/color]', {
+    colors: CLASSIC,
+    granularity: 'letter',
+  });
+  assert.equal(replaced.bbcode, '[color=red]t[/color][color=orange]e[/color]');
+});
+
+test('rainbow leaves url, noparse, and other literal tags verbatim', () => {
+  const url = generateRainbow('[url=https://www.f-list.net]link[/url] text', {
+    colors: CLASSIC,
+    granularity: 'letter',
+  });
+  assert.equal(
+    url.bbcode,
+    '[url=https://www.f-list.net]link[/url] [color=red]t[/color][color=orange]e[/color][color=yellow]x[/color][color=green]t[/color]',
+  );
+
+  const literal = '[noparse][b]x[/b][/noparse]';
+  assert.equal(generateRainbow(literal, { colors: CLASSIC }).bbcode, literal);
+
+  const rawSamples = [
+    ['[user]Name[/user] z', '[user]Name[/user] [color=red]z[/color]'],
+    ['[icon]Name[/icon] z', '[icon]Name[/icon] [color=red]z[/color]'],
+    ['[eicon]flist[/eicon] z', '[eicon]flist[/eicon] [color=red]z[/color]'],
+    ['[img=12345]Caption[/img] z', '[img=12345]Caption[/img] [color=red]z[/color]'],
+    ['[channel]Story[/channel] z', '[channel]Story[/channel] [color=red]z[/color]'],
+    ['[session=Starport Lounge]ADH-1[/session] z', '[session=Starport Lounge]ADH-1[/session] [color=red]z[/color]'],
+  ];
+  for (const [text, expected] of rawSamples) {
+    assert.equal(
+      generateRainbow(text, { colors: ['red'], granularity: 'letter' }).bbcode,
+      expected,
+    );
+  }
+});
+
+test('per-letter still skips whitespace and merges identical colors inside a text segment', () => {
+  const spaced = generateRainbow('[b]A B[/b]', {
+    colors: ['red', 'blue'],
+    granularity: 'letter',
+  });
+  assert.equal(spaced.bbcode, '[b][color=red]A[/color] [color=blue]B[/color][/b]');
+
+  const merged = generateRainbow('[b]AB[/b]', {
+    colors: ['pink'],
+    granularity: 'letter',
+  });
+  assert.equal(merged.bbcode, '[b][color=pink]AB[/color][/b]');
 });

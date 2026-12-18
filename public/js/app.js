@@ -4,10 +4,12 @@ import {
   OFFICIAL_COLORS,
   RAINBOW_PRESETS,
   SAMPLE_TEMPLATES,
+  STUDIO_LIMITS,
   TAG_SPECS,
+  fitsEditorLimit,
   isTagAllowedInMode,
 } from './bbcode/spec.js';
-import { parseBBCode, stripIncompatibleTags } from './bbcode/parser.js';
+import { parseBBCode, stripAllTags, stripIncompatibleTags } from './bbcode/parser.js';
 import { applyComboToSelection, previewComboSyntax, toggleSimpleTag, validateCombo, wrapWithCombo } from './bbcode/builder.js';
 import { buildColorCycle, generateRainbow, measureFChatLimits, pickColorAt } from './bbcode/rainbow.js';
 import { renderAstToFragment } from './bbcode/render.js';
@@ -26,15 +28,8 @@ const SNIPPETS = {
   session: '[session=Room Title]ADH-0123456789abcdef0123[/session]',
 };
 
-const state = {
-  mode: MODES.PROFILE,
-  view: 'formatter',
-  flTheme: 'default',
-  liveMedia: false,
-  refFilter: 'all',
-  refQuery: '',
-  showExtras: false,
-  combo: {
+function defaultCombo() {
+  return {
     b: false,
     i: false,
     u: false,
@@ -51,7 +46,18 @@ const state = {
     color: '',
     url: '',
     rainbow: false,
-  },
+  };
+}
+
+const state = {
+  mode: MODES.PROFILE,
+  view: 'formatter',
+  flTheme: 'default',
+  liveMedia: false,
+  refFilter: 'all',
+  refQuery: '',
+  showExtras: false,
+  combo: defaultCombo(),
   rainbow: {
     preset: 'classic',
     colors: [...RAINBOW_PRESETS[0].colors],
@@ -82,6 +88,8 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2200);
 }
 
+let draftTrimmed = false;
+
 function loadSavedState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -90,26 +98,54 @@ function loadSavedState() {
     if (saved.mode === MODES.FCHAT || saved.mode === MODES.PROFILE) state.mode = saved.mode;
     if (['default', 'dark', 'light'].includes(saved.flTheme)) state.flTheme = saved.flTheme;
     if (typeof saved.liveMedia === 'boolean') state.liveMedia = saved.liveMedia;
-    return typeof saved.editorText === 'string' ? saved.editorText : null;
+    if (typeof saved.editorText !== 'string') return null;
+    if (!fitsEditorLimit(saved.editorText)) {
+      saved.editorText = saved.editorText.slice(0, STUDIO_LIMITS.editorChars);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      } catch {
+        // Leave the stored draft if this rewrite cannot shrink it.
+      }
+      draftTrimmed = true;
+    }
+    return saved.editorText;
   } catch {
     return null;
   }
 }
 
-function persistState() {
+let saveTimer = 0;
+let autosaveFailed = false;
+
+function writeState() {
+  if (autosaveFailed) return;
   try {
+    const editor = $('bbcode-editor');
+    const editorText = editor ? editor.value.slice(0, STUDIO_LIMITS.editorChars) : '';
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
         mode: state.mode,
         flTheme: state.flTheme,
         liveMedia: state.liveMedia,
-        editorText: $('bbcode-editor').value,
+        editorText,
       }),
     );
   } catch {
-    // Ignore storage quota / private mode errors.
+    autosaveFailed = true;
+    showToast('Autosave is off: browser storage is full');
   }
+}
+
+function persistState() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeState, STUDIO_LIMITS.saveDebounceMs);
+}
+
+function flushState() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  writeState();
 }
 
 function buildComboObject() {
@@ -256,14 +292,30 @@ function updateComboUI() {
   }
 }
 
+let editorFrame = 0;
+let editorPainted = false;
+
 function updateEditorAndPreview() {
+  if (!editorPainted) {
+    editorPainted = true;
+    paintEditor();
+    return;
+  }
+  if (editorFrame) return;
+  editorFrame = requestAnimationFrame(() => {
+    editorFrame = 0;
+    paintEditor();
+  });
+}
+
+function paintEditor() {
   const editor = $('bbcode-editor');
   const raw = editor.value;
   const parsed = parseBBCode(raw, { mode: state.mode });
 
   // Render live F-List preview safely.
   const previewEl = $('live-preview');
-  previewEl.replaceChildren();
+  previewEl.textContent = '';
   if (raw.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'fl-empty-hint';
@@ -286,12 +338,12 @@ function updateEditorAndPreview() {
     statusEl.className = 'diag-ok';
     statusEl.textContent = `✓ 100% F-List ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profile & Forum'}-compatible`;
     listEl.hidden = true;
-    listEl.replaceChildren();
+    listEl.textContent = '';
   } else {
     statusEl.className = 'diag-warn';
     const n = parsed.warnings.length;
     statusEl.textContent = `⚠ ${n} compatibility ${n === 1 ? 'warning' : 'warnings'} in ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profile'} mode`;
-    listEl.replaceChildren();
+    listEl.textContent = '';
     for (const w of parsed.warnings.slice(0, 12)) {
       const li = document.createElement('li');
       li.className = 'diag-item';
@@ -344,7 +396,7 @@ function updateEditorAndPreview() {
 function renderRainbowPaletteUI() {
   // Presets
   const presetBox = $('rb-presets');
-  presetBox.replaceChildren();
+  presetBox.textContent = '';
   for (const preset of RAINBOW_PRESETS) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -374,7 +426,7 @@ function renderRainbowPaletteUI() {
 
   // Active sequence chips
   const seqBox = $('rb-sequence');
-  seqBox.replaceChildren();
+  seqBox.textContent = '';
   if (state.rainbow.colors.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'seq-empty';
@@ -444,7 +496,42 @@ function renderRainbowPaletteUI() {
   }
 }
 
+let rainbowFrame = 0;
+let rainbowPainted = false;
+
+function rainbowSource() {
+  const field = $('rb-input');
+  if (field.value.length > STUDIO_LIMITS.rainbowInputChars) {
+    field.value = field.value.slice(0, STUDIO_LIMITS.rainbowInputChars);
+  }
+  return field.value;
+}
+
 function updateRainbowUI() {
+  if (state.view !== 'rainbow') return;
+  if (!rainbowPainted) {
+    rainbowPainted = true;
+    paintRainbow();
+    return;
+  }
+  if (rainbowFrame) return;
+  rainbowFrame = requestAnimationFrame(() => {
+    rainbowFrame = 0;
+    if (state.view !== 'rainbow') return;
+    paintRainbow();
+  });
+}
+
+function rainbowOutput() {
+  if (rainbowFrame) {
+    cancelAnimationFrame(rainbowFrame);
+    rainbowFrame = 0;
+    paintRainbow();
+  }
+  return $('rb-output').textContent;
+}
+
+function paintRainbow() {
   const rb = state.rainbow;
 
   document.querySelectorAll('[data-rb-gran]').forEach((btn) => {
@@ -494,7 +581,7 @@ function updateRainbowUI() {
   const startCol = pickColorAt(cycle, 0, rb.offset);
   $('rb-offset-readout').textContent = `${rb.offset} (${startCol})`;
 
-  const text = $('rb-input').value;
+  const text = rainbowSource();
   const result = generateRainbow(text, {
     colors: activeColors,
     granularity: rb.granularity,
@@ -516,7 +603,7 @@ function updateRainbowUI() {
   $('rb-output').textContent = result.bbcode;
 
   const prevEl = $('rb-preview');
-  prevEl.replaceChildren();
+  prevEl.textContent = '';
   if (!result.bbcode) {
     const hint = document.createElement('span');
     hint.className = 'fl-empty-hint';
@@ -558,6 +645,11 @@ function updateRainbowUI() {
 
 function applyEditorEdit(edit) {
   const editor = $('bbcode-editor');
+  const next = editor.value.slice(0, edit.start) + edit.text + editor.value.slice(edit.end);
+  if (!fitsEditorLimit(next)) {
+    showToast('That edit would be too long');
+    return false;
+  }
   editor.focus();
   editor.setSelectionRange(edit.start, edit.end);
   const applied = edit.text === ''
@@ -568,6 +660,7 @@ function applyEditorEdit(edit) {
     editor.dispatchEvent(new Event('input', { bubbles: true }));
   }
   editor.setSelectionRange(edit.selectStart, edit.selectEnd);
+  return true;
 }
 
 function insertAtCursor(snippet) {
@@ -575,7 +668,7 @@ function insertAtCursor(snippet) {
   const start = editor.selectionStart ?? editor.value.length;
   const end = editor.selectionEnd ?? start;
   const caret = start + snippet.length;
-  applyEditorEdit({
+  return applyEditorEdit({
     start,
     end,
     text: snippet,
@@ -586,7 +679,7 @@ function insertAtCursor(snippet) {
 
 function renderReferenceDrawer() {
   const list = $('ref-tag-list');
-  list.replaceChildren();
+  list.textContent = '';
 
   const q = state.refQuery.trim().toLowerCase();
   const filter = state.refFilter;
@@ -661,7 +754,7 @@ function renderReferenceDrawer() {
     insertBtn.textContent = allowedNow ? 'Insert Example' : `Locked in ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profile'} Mode`;
     insertBtn.addEventListener('click', () => {
       switchView('formatter');
-      insertAtCursor(spec.example);
+      if (!insertAtCursor(spec.example)) return;
       closeDrawer();
       showToast(`Inserted [${spec.tag}] example`);
     });
@@ -693,6 +786,14 @@ function switchView(next) {
   $('tab-formatter').setAttribute('aria-selected', String(isFormatter));
   $('tab-rainbow').classList.toggle('is-active-soft', !isFormatter);
   $('tab-rainbow').setAttribute('aria-selected', String(!isFormatter));
+  if (next === 'rainbow') {
+    if (rainbowFrame) {
+      cancelAnimationFrame(rainbowFrame);
+      rainbowFrame = 0;
+    }
+    rainbowPainted = true;
+    paintRainbow();
+  }
 }
 
 function setFListTheme(theme) {
@@ -773,7 +874,7 @@ function initSwatchesAndColors() {
     btn.title = `Insert [color=${col}]${col}[/color]`;
     btn.addEventListener('click', () => {
       switchView('formatter');
-      insertAtCursor(`[color=${col}]${col}[/color]`);
+      if (!insertAtCursor(`[color=${col}]${col}[/color]`)) return;
       closeDrawer();
       showToast(`Inserted [color=${col}]`);
     });
@@ -871,24 +972,7 @@ function wireEvents() {
   });
 
   $('reset-combo').addEventListener('click', () => {
-    Object.assign(state.combo, {
-      b: false,
-      i: false,
-      u: false,
-      s: false,
-      spoiler: false,
-      noparse: false,
-      indent: false,
-      quote: false,
-      collapse: false,
-      collapseTitle: 'Details',
-      size: '',
-      script: '',
-      align: '',
-      color: '',
-      url: '',
-      rainbow: false,
-    });
+    Object.assign(state.combo, defaultCombo());
     $('combo-collapse-title').value = 'Details';
     $('combo-url-input').value = '';
     updateComboUI();
@@ -897,12 +981,13 @@ function wireEvents() {
   const handleWrap = (target) => {
     const editor = $('bbcode-editor');
     try {
+      let applied;
       if (state.combo.rainbow) {
         const s = editor.selectionStart ?? editor.value.length;
         const e = editor.selectionEnd ?? s;
         if (target === 'all') {
           const text = applyComboFormatting(editor.value || 'Sample F-List text');
-          applyEditorEdit({
+          applied = applyEditorEdit({
             start: 0,
             end: editor.value.length,
             text,
@@ -912,7 +997,7 @@ function wireEvents() {
         } else {
           const sel = editor.value.slice(s, e);
           const wrapped = applyComboFormatting(sel || 'Sample F-List text');
-          applyEditorEdit({
+          applied = applyEditorEdit({
             start: s,
             end: e,
             text: wrapped,
@@ -924,7 +1009,7 @@ function wireEvents() {
         const s = editor.selectionStart ?? editor.value.length;
         const e = editor.selectionEnd ?? s;
         const res = applyComboToSelection(editor.value, s, e, buildComboObject(), state.mode, target);
-        applyEditorEdit({
+        applied = applyEditorEdit({
           start: target === 'all' ? 0 : s,
           end: target === 'all' ? editor.value.length : e,
           text: target === 'all' ? res.text : res.text.slice(res.selectionStart, res.selectionEnd),
@@ -932,7 +1017,7 @@ function wireEvents() {
           selectEnd: res.selectionEnd,
         });
       }
-      showToast(target === 'all' ? 'Wrapped all text' : 'Wrapped selection');
+      if (applied) showToast(target === 'all' ? 'Wrapped all text' : 'Wrapped selection');
     } catch (err) {
       showToast(err.message);
     }
@@ -985,7 +1070,7 @@ function wireEvents() {
       updateRainbowUI();
     }
     const text = SAMPLE_TEMPLATES[key];
-    applyEditorEdit({
+    const applied = applyEditorEdit({
       start: 0,
       end: editor.value.length,
       text,
@@ -993,33 +1078,33 @@ function wireEvents() {
       selectEnd: 0,
     });
     e.target.value = '';
-    showToast('Loaded template');
+    if (applied) showToast('Loaded template');
   });
 
   // Strip incompatible tags (one-click mode cleanup)
   $('strip-incompatible').addEventListener('click', () => {
     const text = stripIncompatibleTags(editor.value, state.mode);
-    applyEditorEdit({
+    const applied = applyEditorEdit({
       start: 0,
       end: editor.value.length,
       text,
       selectStart: 0,
       selectEnd: 0,
     });
-    showToast(`Stripped incompatible tags for ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profiles'}`);
+    if (applied) showToast(`Stripped incompatible tags for ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profiles'}`);
   });
 
   // Strip all BBCode to plain text
   $('strip-all-tags').addEventListener('click', () => {
-    const text = editor.value.replace(/\[\/?[a-z0-9]+(?:\s*=[^\]]*)?\]/gi, '');
-    applyEditorEdit({
+    const text = stripAllTags(editor.value);
+    const applied = applyEditorEdit({
       start: 0,
       end: editor.value.length,
       text,
       selectStart: 0,
       selectEnd: 0,
     });
-    showToast('Converted to plain text');
+    if (applied) showToast('Converted to plain text');
   });
 
   // Copy editor BBCode
@@ -1054,7 +1139,7 @@ function wireEvents() {
       showToast('Select text in the Formatter editor first');
       return;
     }
-    $('rb-input').value = sel;
+    $('rb-input').value = sel.slice(0, STUDIO_LIMITS.rainbowInputChars);
     updateRainbowUI();
     showToast('Loaded editor selection');
   });
@@ -1132,29 +1217,28 @@ function wireEvents() {
   });
 
   $('rb-insert').addEventListener('click', () => {
-    const out = $('rb-output').textContent;
+    const out = rainbowOutput();
     if (!out) return;
     switchView('formatter');
-    insertAtCursor(out);
-    showToast('Inserted rainbow BBCode into editor');
+    if (insertAtCursor(out)) showToast('Inserted rainbow BBCode into editor');
   });
 
   $('rb-replace').addEventListener('click', () => {
-    const out = $('rb-output').textContent;
+    const out = rainbowOutput();
     if (!out) return;
     switchView('formatter');
-    applyEditorEdit({
+    const applied = applyEditorEdit({
       start: 0,
       end: editor.value.length,
       text: out,
       selectStart: 0,
       selectEnd: 0,
     });
-    showToast('Replaced editor with rainbow BBCode');
+    if (applied) showToast('Replaced editor with rainbow BBCode');
   });
 
   $('rb-copy').addEventListener('click', async () => {
-    const out = $('rb-output').textContent;
+    const out = rainbowOutput();
     if (!out) return;
     try {
       await navigator.clipboard.writeText(out);
@@ -1191,14 +1275,17 @@ function wireEvents() {
 
 function init() {
   const savedText = loadSavedState();
+  const editor = $('bbcode-editor');
+  editor.maxLength = STUDIO_LIMITS.editorChars;
+  $('rb-input').maxLength = STUDIO_LIMITS.rainbowInputChars;
+  editor.value = savedText !== null ? savedText : SAMPLE_TEMPLATES.profile;
+
   initSwatchesAndColors();
   wireEvents();
+  window.addEventListener('pagehide', flushState);
 
   $('live-media-toggle').checked = state.liveMedia;
   setFListTheme(state.flTheme);
-
-  const editor = $('bbcode-editor');
-  editor.value = savedText !== null ? savedText : SAMPLE_TEMPLATES.profile;
 
   sanitizeStateForMode();
   updateModeControls();
@@ -1206,6 +1293,7 @@ function init() {
   updateComboUI();
   updateEditorAndPreview();
   updateRainbowUI();
+  if (draftTrimmed) showToast('Your saved draft was over 200,000 characters, so it was trimmed');
 }
 
 init();

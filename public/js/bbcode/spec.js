@@ -24,8 +24,9 @@ export const COLOR_PARAM_REGEX = /^(red|blue|white|yellow|pink|gray|green|orange
 // Exact username/icon/eicon content regex from f-list/exported
 export const USERNAME_REGEX = /^[a-zA-Z0-9_\-\s]+$/;
 
-// Exact URL format from f-list/exported bbcode/core.ts
-export const URL_FORMAT = '((?:https?|ftps?|irc)://[^\\s/$.?#"\']+\\.[^\\s"]+)';
+// URL format from f-list/exported bbcode/core.ts. Brackets are excluded so a tag
+// after a URL, or a URL inside a tag parameter, is not swallowed by the match.
+export const URL_FORMAT = '((?:https?|ftps?|irc)://[^\\s/$.?#"\'\\[\\]]+\\.[^\\s"\\[\\]]+)';
 export const URL_REGEX = new RegExp(`^${URL_FORMAT}$`, 'i');
 export const FIND_URL_REGEX = new RegExp(`(\\[url[=\\]]\\s*)?${URL_FORMAT}`, 'gi');
 
@@ -39,6 +40,18 @@ export const FLIST_LIMITS = Object.freeze({
   fchat: 50000,
   profile: 50000,
 });
+
+// Bounds for the studio itself. F-List's post limit is FLIST_LIMITS; these leave room to edit.
+export const STUDIO_LIMITS = Object.freeze({
+  editorChars: 200000,
+  rainbowInputChars: 5000,
+  livePreviewImages: 100,
+  saveDebounceMs: 400,
+});
+
+export function fitsEditorLimit(text) {
+  return String(text ?? '').length <= STUDIO_LIMITS.editorChars;
+}
 
 export const ALLOWED_IN_SIZE_OR_HEADING = Object.freeze(['url', 'i', 'u', 'b', 'color', 's']);
 export const ALLOWED_IN_SCRIPT = Object.freeze(['b', 'i', 'u', 's', 'color']);
@@ -490,6 +503,9 @@ export const FOREIGN_TAGS = Object.freeze({
   youtube: 'F-List does not support [youtube] embeds. Link with [url=https://…] instead.',
   video: 'F-List does not support [video] embeds. Link with [url=https://…] instead.',
 });
+
+// Every tag name the studio recognizes, F-List's own plus the foreign ones it warns about.
+export const KNOWN_TAG_NAMES = new Set([...TAG_SPEC_MAP.keys(), ...Object.keys(FOREIGN_TAGS)]);
 
 export function getTagsForMode(mode) {
   const m = mode === MODES.FCHAT ? MODES.FCHAT : MODES.PROFILE;

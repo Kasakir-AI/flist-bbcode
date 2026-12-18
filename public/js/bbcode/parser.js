@@ -2,6 +2,7 @@
 // StandardBBCodeParser, and ChatBBCodeParser producing a pure AST + diagnostics.
 
 import {
+  KNOWN_TAG_NAMES,
   COLOR_PARAM_REGEX,
   FCHAT_ONLY_TAGS,
   FOREIGN_TAGS,
@@ -15,14 +16,15 @@ import {
 } from './spec.js';
 
 const MAX_DEPTH = 100;
-const AUTO_LINK_REGEX = new RegExp(`(\\[(?:[a-z0-9]+\\s*=\\s*|url\\]\\s*))?${URL_FORMAT}`, 'gi');
+const URL_PATTERN = new RegExp(URL_FORMAT, 'gi');
+const URL_CLOSE = /\[\s*\/\s*url\s*\]/gi;
 
 export function fixUrl(url) {
   let out = String(url || '').trim();
   if (/^www\./i.test(out)) {
     out = `https://${out}`;
   }
-  return out.replace(/ /g, '%20');
+  return out.replace(/ /g, '%20').replace(/\[/g, '%5B').replace(/\]/g, '%5D');
 }
 
 export function extractDomain(url) {
@@ -48,17 +50,106 @@ function tagAllowsChild(spec, childTag) {
   return spec.allowedTags.includes(childTag);
 }
 
-// Auto-link bare URLs outside [noparse] and outside BBCode tag parameters ([url=...], [img=...], etc.),
-// matching CoreBBCodeParser without mangling tag parameters or [noparse] blocks.
+function tagHead(inside) {
+  let body = inside.trim();
+  let close = false;
+  if (body.startsWith('/')) {
+    close = true;
+    body = body.slice(1).trim();
+  }
+  const eq = body.indexOf('=');
+  const name = (eq === -1 ? body : body.slice(0, eq)).trim().toLowerCase();
+  return { close, name };
+}
+
+// Auto-link bare URLs outside [noparse], tag parameters, and [url] bodies.
+// A URL match cannot include [ or ], so a following tag stays a tag.
+function linkOutsideTags(seg) {
+  let out = '';
+  let i = 0;
+  const next = (ch, from) => {
+    const at = seg.indexOf(ch, from);
+    return at === -1 ? seg.length : at;
+  };
+  let closeAt = -1;
+  let openAt = -1;
+  let found = null;
+  while (i < seg.length) {
+    if (seg[i] === '[') {
+      if (closeAt <= i) closeAt = next(']', i + 1);
+      if (openAt <= i) openAt = next('[', i + 1);
+      const isTag = closeAt < seg.length
+        && openAt > closeAt
+        && KNOWN_TAG_NAMES.has(tagHead(seg.slice(i + 1, closeAt)).name);
+      if (!isTag) {
+        out += '[';
+        i += 1;
+        continue;
+      }
+      const head = tagHead(seg.slice(i + 1, closeAt));
+      out += seg.slice(i, closeAt + 1);
+      i = closeAt + 1;
+      if (head.name === 'url' && !head.close) {
+        URL_CLOSE.lastIndex = i;
+        const end = URL_CLOSE.exec(seg);
+        const stop = end ? end.index : seg.length;
+        out += seg.slice(i, stop);
+        i = stop;
+      }
+      continue;
+    }
+
+    if (!found || found.index < i) {
+      URL_PATTERN.lastIndex = i;
+      found = URL_PATTERN.exec(seg);
+      if (!found) {
+        out += seg.slice(i);
+        break;
+      }
+    }
+    if (openAt < i) openAt = next('[', i);
+    if (openAt < found.index) {
+      out += seg.slice(i, openAt);
+      i = openAt;
+      continue;
+    }
+    out += seg.slice(i, found.index);
+    out += `[url]${found[0]}[/url]`;
+    i = found.index + found[0].length;
+  }
+  return out;
+}
+
+export function stripAllTags(input) {
+  const src = String(input ?? '');
+  let out = '';
+  let i = 0;
+  while (i < src.length) {
+    const open = src.indexOf('[', i);
+    if (open === -1) {
+      out += src.slice(i);
+      break;
+    }
+    out += src.slice(i, open);
+    const close = src.indexOf(']', open + 1);
+    if (close === -1) {
+      out += src.slice(open);
+      break;
+    }
+    if (KNOWN_TAG_NAMES.has(tagHead(src.slice(open + 1, close)).name)) {
+      i = close + 1;
+    } else {
+      out += '[';
+      i = open + 1;
+    }
+  }
+  return out;
+}
+
 function autoLinkBareUrls(input) {
   if (!input) return input;
   const segments = input.split(/(\[noparse\][\s\S]*?\[\/noparse\])/gi);
-  return segments
-    .map((seg, idx) => {
-      if (idx % 2 === 1) return seg;
-      return seg.replace(AUTO_LINK_REGEX, (match, prefix) => (prefix === undefined ? `[url]${match}[/url]` : match));
-    })
-    .join('');
+  return segments.map((seg, idx) => (idx % 2 === 1 ? seg : linkOutsideTags(seg))).join('');
 }
 
 export function parseBBCode(rawInput, options = {}) {
@@ -374,10 +465,10 @@ export function parseBBCode(rawInput, options = {}) {
             if (depth > MAX_DEPTH && !literalHere && parent !== null) {
               pushWarning('nesting', tagKey, `Maximum nesting depth (${MAX_DEPTH}) exceeded.`, loc);
             }
-            if (!spec.noClosingTag) {
+            if (!spec.noClosingTag && !literalHere && depth <= MAX_DEPTH) {
               i = parseSegment(i + 1, spec, parent, nextAllowed, depth + 1, literalHere);
+              mark = i + 1;
             }
-            mark = i + 1;
             tagStart = -1;
             paramStart = -1;
             continue;
@@ -459,6 +550,7 @@ export function parseBBCode(rawInput, options = {}) {
       pushWarning('syntax', selfSpec.tag, `Unclosed [${selfSpec.tag}] tag — automatically closed at end of input.`);
     }
     currentTag = prevTag;
+    if (parent === null) return input.length;
     return mark;
   }
 

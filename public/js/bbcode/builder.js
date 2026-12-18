@@ -10,9 +10,10 @@ import {
   PROFILE_ONLY_TAGS,
   SCRIPT_TAGS,
   SIZE_TAGS,
+  URL_REGEX,
   isTagAllowedInMode,
 } from './spec.js';
-import { fixUrl, URL_REGEX_CHECK } from './url_helper.js';
+import { fixUrl } from './parser.js';
 
 export const CANONICAL_WRAPPER_ORDER = Object.freeze([
   'noparse',
@@ -71,7 +72,7 @@ export function validateCombo(combo = {}, mode = MODES.PROFILE) {
   }
   if (url) {
     const fixed = fixUrl(url);
-    if (!URL_REGEX_CHECK.test(fixed)) {
+    if (!URL_REGEX.test(fixed)) {
       errors.push(`URL "${url}" must begin with http://, https://, ftp://, ftps://, irc://, or www.`);
     }
   }
@@ -123,7 +124,8 @@ export function getComboWrappers(combo = {}, mode = MODES.PROFILE) {
     wrappers.push({ tag: 'noparse', open: '[noparse]', close: '[/noparse]' });
   }
   if (combo.collapse !== undefined && combo.collapse !== null && combo.collapse !== false) {
-    const title = typeof combo.collapse === 'string' && combo.collapse.trim() ? combo.collapse.trim() : 'Details';
+    const raw = typeof combo.collapse === 'string' ? combo.collapse : 'Details';
+    const title = raw.replace(/[[\]]/g, '').trim() || 'Details';
     wrappers.push({ tag: 'collapse', open: `[collapse=${title}]`, close: '[/collapse]' });
   }
   if (combo.quote) {
@@ -168,7 +170,7 @@ export function wrapWithCombo(text, combo = {}, mode = MODES.PROFILE) {
   if (!valid) {
     throw new Error(errors.join(' '));
   }
-  const body = String(text ?? '');
+  let body = String(text ?? '');
   if (wrappers.length === 0) return body;
 
   const prefix = wrappers.map((w) => w.open).join('');
@@ -177,6 +179,11 @@ export function wrapWithCombo(text, combo = {}, mode = MODES.PROFILE) {
     .reverse()
     .map((w) => w.close)
     .join('');
+
+  if (body.startsWith(prefix) && body.endsWith(suffix) && body.length >= prefix.length + suffix.length) {
+    const inner = body.slice(prefix.length, body.length - suffix.length);
+    if (wrappers.every((w) => isBalanced(inner, w.tag))) body = inner;
+  }
 
   return `${prefix}${body}${suffix}`;
 }
@@ -200,7 +207,7 @@ export function previewComboSyntax(combo = {}, mode = MODES.PROFILE, placeholder
 
 function isBalanced(text, name) {
   let depth = 0;
-  for (const m of text.matchAll(new RegExp(`\\[(\\/?)${name}\\]`, 'gi'))) {
+  for (const m of text.matchAll(new RegExp(`\\[(\\/?)${name}(?:=[^\\]]*)?\\]`, 'gi'))) {
     depth += m[1] ? -1 : 1;
     if (depth < 0) return false;
   }
