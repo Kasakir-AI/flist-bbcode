@@ -26,15 +26,8 @@ const SNIPPETS = {
   session: '[session=Room Title]ADH-0123456789abcdef0123[/session]',
 };
 
-const state = {
-  mode: MODES.PROFILE,
-  view: 'formatter',
-  flTheme: 'default',
-  liveMedia: false,
-  refFilter: 'all',
-  refQuery: '',
-  showExtras: false,
-  combo: {
+function defaultCombo() {
+  return {
     b: false,
     i: false,
     u: false,
@@ -51,7 +44,18 @@ const state = {
     color: '',
     url: '',
     rainbow: false,
-  },
+  };
+}
+
+const state = {
+  mode: MODES.PROFILE,
+  view: 'formatter',
+  flTheme: 'default',
+  liveMedia: false,
+  refFilter: 'all',
+  refQuery: '',
+  showExtras: false,
+  combo: defaultCombo(),
   rainbow: {
     preset: 'classic',
     colors: [...RAINBOW_PRESETS[0].colors],
@@ -263,7 +267,7 @@ function updateEditorAndPreview() {
 
   // Render live F-List preview safely.
   const previewEl = $('live-preview');
-  previewEl.replaceChildren();
+  previewEl.textContent = '';
   if (raw.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'fl-empty-hint';
@@ -286,12 +290,12 @@ function updateEditorAndPreview() {
     statusEl.className = 'diag-ok';
     statusEl.textContent = `✓ 100% F-List ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profile & Forum'}-compatible`;
     listEl.hidden = true;
-    listEl.replaceChildren();
+    listEl.textContent = '';
   } else {
     statusEl.className = 'diag-warn';
     const n = parsed.warnings.length;
     statusEl.textContent = `⚠ ${n} compatibility ${n === 1 ? 'warning' : 'warnings'} in ${state.mode === MODES.FCHAT ? 'F-Chat' : 'Profile'} mode`;
-    listEl.replaceChildren();
+    listEl.textContent = '';
     for (const w of parsed.warnings.slice(0, 12)) {
       const li = document.createElement('li');
       li.className = 'diag-item';
@@ -344,7 +348,7 @@ function updateEditorAndPreview() {
 function renderRainbowPaletteUI() {
   // Presets
   const presetBox = $('rb-presets');
-  presetBox.replaceChildren();
+  presetBox.textContent = '';
   for (const preset of RAINBOW_PRESETS) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -374,7 +378,7 @@ function renderRainbowPaletteUI() {
 
   // Active sequence chips
   const seqBox = $('rb-sequence');
-  seqBox.replaceChildren();
+  seqBox.textContent = '';
   if (state.rainbow.colors.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'seq-empty';
@@ -516,7 +520,7 @@ function updateRainbowUI() {
   $('rb-output').textContent = result.bbcode;
 
   const prevEl = $('rb-preview');
-  prevEl.replaceChildren();
+  prevEl.textContent = '';
   if (!result.bbcode) {
     const hint = document.createElement('span');
     hint.className = 'fl-empty-hint';
@@ -586,7 +590,7 @@ function insertAtCursor(snippet) {
 
 function renderReferenceDrawer() {
   const list = $('ref-tag-list');
-  list.replaceChildren();
+  list.textContent = '';
 
   const q = state.refQuery.trim().toLowerCase();
   const filter = state.refFilter;
@@ -871,24 +875,7 @@ function wireEvents() {
   });
 
   $('reset-combo').addEventListener('click', () => {
-    Object.assign(state.combo, {
-      b: false,
-      i: false,
-      u: false,
-      s: false,
-      spoiler: false,
-      noparse: false,
-      indent: false,
-      quote: false,
-      collapse: false,
-      collapseTitle: 'Details',
-      size: '',
-      script: '',
-      align: '',
-      color: '',
-      url: '',
-      rainbow: false,
-    });
+    Object.assign(state.combo, defaultCombo());
     $('combo-collapse-title').value = 'Details';
     $('combo-url-input').value = '';
     updateComboUI();

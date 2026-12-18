@@ -10,9 +10,10 @@ import {
   PROFILE_ONLY_TAGS,
   SCRIPT_TAGS,
   SIZE_TAGS,
+  URL_REGEX,
   isTagAllowedInMode,
 } from './spec.js';
-import { fixUrl, URL_REGEX_CHECK } from './url_helper.js';
+import { fixUrl } from './parser.js';
 
 export const CANONICAL_WRAPPER_ORDER = Object.freeze([
   'noparse',
@@ -71,7 +72,7 @@ export function validateCombo(combo = {}, mode = MODES.PROFILE) {
   }
   if (url) {
     const fixed = fixUrl(url);
-    if (!URL_REGEX_CHECK.test(fixed)) {
+    if (!URL_REGEX.test(fixed)) {
       errors.push(`URL "${url}" must begin with http://, https://, ftp://, ftps://, irc://, or www.`);
     }
   }
