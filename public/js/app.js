@@ -326,11 +326,16 @@ function updateEditorAndPreview() {
   pill.classList.remove('is-warn', 'is-over');
   if (state.mode === MODES.FCHAT) {
     const byteNote = limits.bytes !== limits.chars ? ` (${limits.bytes} B)` : '';
-    pill.textContent = `${limits.chars.toLocaleString()}${byteNote} · RP Ad 1,200 / Chat 4,096`;
+    const rpAd = FLIST_LIMITS.rpAd.toLocaleString('en-US');
+    const chat = FLIST_LIMITS.chatMessage.toLocaleString('en-US');
+    pill.textContent = `${limits.chars.toLocaleString()}${byteNote} · RP Ad ${rpAd} / Chat ${chat}`;
     if (limits.overChat) pill.classList.add('is-over');
     else if (limits.overRpAd) pill.classList.add('is-warn');
   } else {
-    pill.textContent = `${limits.chars.toLocaleString()} / ${FLIST_LIMITS.profile.toLocaleString()} chars`;
+    const cap = FLIST_LIMITS.profile.toLocaleString('en-US');
+    pill.textContent = limits.chars === limits.bytes
+      ? `${limits.chars.toLocaleString('en-US')} / ${cap} chars`
+      : `${limits.chars.toLocaleString('en-US')} chars · ${limits.bytes.toLocaleString('en-US')} / ${cap} bytes`;
     if (limits.bytes > FLIST_LIMITS.profile) pill.classList.add('is-over');
   }
 
@@ -523,12 +528,14 @@ function updateRainbowUI() {
     prevEl.appendChild(renderAstToFragment(parsed.ast, { liveMedia: state.liveMedia }));
   }
 
-  // Update F-Chat 1,200 / 4,096 limit bars.
+  // Update F-Chat RP Ad and chat message limit bars.
   const lim = result.limits;
   const statusEl = $('rb-limit-status');
   const countPill = $('rb-char-count');
   const adBar = $('rb-ad-bar');
   const chatBar = $('rb-chat-bar');
+  const rpAd = FLIST_LIMITS.rpAd.toLocaleString('en-US');
+  const chat = FLIST_LIMITS.chatMessage.toLocaleString('en-US');
 
   countPill.classList.remove('is-warn', 'is-over');
   adBar.classList.remove('is-warn', 'is-over');
@@ -536,26 +543,28 @@ function updateRainbowUI() {
 
   const byteNote = lim.bytes !== lim.chars ? ` (${lim.bytes} B)` : '';
   countPill.textContent = `${lim.chars.toLocaleString()} chars${byteNote}`;
-  $('rb-ad-label').textContent = `${lim.bytes.toLocaleString()} / 1,200`;
-  $('rb-chat-label').textContent = `${lim.bytes.toLocaleString()} / 4,096`;
-  adBar.value = Math.min(1200, lim.bytes);
-  chatBar.value = Math.min(4096, lim.bytes);
+  $('rb-ad-label').textContent = `${lim.bytes.toLocaleString()} / ${rpAd}`;
+  $('rb-chat-label').textContent = `${lim.bytes.toLocaleString()} / ${chat}`;
+  adBar.max = FLIST_LIMITS.rpAd;
+  chatBar.max = FLIST_LIMITS.chatMessage;
+  adBar.value = Math.min(FLIST_LIMITS.rpAd, lim.bytes);
+  chatBar.value = Math.min(FLIST_LIMITS.chatMessage, lim.bytes);
 
   if (lim.overChat) {
     statusEl.className = 'diag-warn';
-    statusEl.textContent = '⚠ Exceeds F-Chat 4,096 char chat limit (profile/PM only unless shortened)';
+    statusEl.textContent = `⚠ Exceeds F-Chat ${chat} char chat limit (profile/PM only unless shortened)`;
     countPill.classList.add('is-over');
     adBar.classList.add('is-over');
     chatBar.classList.add('is-over');
   } else if (lim.overRpAd) {
     statusEl.className = 'diag-warn';
-    statusEl.textContent = '⚠ Over F-Chat 1,200 RP Ad limit (fits 4,096 chat messages)';
+    statusEl.textContent = `⚠ Over F-Chat ${rpAd} RP Ad limit (fits ${chat} chat messages)`;
     countPill.classList.add('is-warn');
     adBar.classList.add('is-over');
     if (lim.chatPct >= 80) chatBar.classList.add('is-warn');
   } else {
     statusEl.className = 'diag-ok';
-    statusEl.textContent = '✓ Fits F-Chat RP Ad (1,200) & Chat Message (4,096)';
+    statusEl.textContent = `✓ Fits F-Chat RP Ad (${rpAd}) & Chat Message (${chat})`;
     if (lim.rpAdPct >= 80) adBar.classList.add('is-warn');
   }
 
