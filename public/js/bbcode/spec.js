@@ -24,8 +24,9 @@ export const COLOR_PARAM_REGEX = /^(red|blue|white|yellow|pink|gray|green|orange
 // Exact username/icon/eicon content regex from f-list/exported
 export const USERNAME_REGEX = /^[a-zA-Z0-9_\-\s]+$/;
 
-// Exact URL format from f-list/exported bbcode/core.ts
-export const URL_FORMAT = '((?:https?|ftps?|irc)://[^\\s/$.?#"\']+\\.[^\\s"]+)';
+// URL format from f-list/exported bbcode/core.ts. Brackets are excluded so a tag
+// after a URL, or a URL inside a tag parameter, is not swallowed by the match.
+export const URL_FORMAT = '((?:https?|ftps?|irc)://[^\\s/$.?#"\'\\[\\]]+\\.[^\\s"\\[\\]]+)';
 export const URL_REGEX = new RegExp(`^${URL_FORMAT}$`, 'i');
 export const FIND_URL_REGEX = new RegExp(`(\\[url[=\\]]\\s*)?${URL_FORMAT}`, 'gi');
 

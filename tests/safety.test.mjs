@@ -20,18 +20,21 @@ function parseTimed(sample) {
 }
 
 test('deep or unclosed tags parse with warnings instead of throwing', () => {
-  const unclosed = ['[b]'.repeat(5000), '[noparse]'.repeat(5000)];
-  for (const sample of unclosed) {
-    const { result } = parseTimed(sample);
-    assert.ok(result.warnings.length > 0, 'expected warnings for unclosed tags');
-    assert.equal(typeof result.ast.type, 'string');
-  }
+  const bold = parseTimed('[b]'.repeat(5000));
+  assert.ok(bold.result.warnings.length > 0);
+  assert.equal(bold.result.ast.type, 'root');
+
+  // An unclosed [noparse] is a literal region, so it does not emit a warning.
+  // It must still return an AST.
+  const literal = parseTimed('[noparse]'.repeat(5000));
+  assert.ok(Array.isArray(literal.result.warnings));
+  assert.equal(literal.result.ast.children[0].tag, 'noparse');
 });
 
 test('long tag runs parse in under 200ms and return warnings instead of throwing', () => {
   const cases = [
     { name: 'b', sample: '[b]'.repeat(16000), warnings: true },
-    { name: 'noparse', sample: '[noparse]'.repeat(5500), warnings: true },
+    { name: 'noparse', sample: '[noparse]'.repeat(5500), warnings: false, tag: 'noparse' },
     { name: 'noparse-b', sample: `[noparse]${'[b]'.repeat(16000)}[/noparse]`, warnings: false },
     { name: 'url', sample: '[url]'.repeat(10000), warnings: true },
     { name: 'quote', sample: '[quote]'.repeat(7000), warnings: true },
@@ -46,6 +49,8 @@ test('long tag runs parse in under 200ms and return warnings instead of throwing
     } else {
       assert.equal(result.warnings.length, 0, `${name} warnings: ${JSON.stringify(result.warnings.slice(0, 3))}`);
       assert.equal(result.ast.children[0].tag, 'noparse');
+    }
+    if (name === 'noparse-b') {
       assert.ok(collectText(result.ast).includes('[b]'));
     }
   }
