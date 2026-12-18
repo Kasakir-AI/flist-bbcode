@@ -1,5 +1,5 @@
 {
   "name": "flist-bbcode",
-  "description": "Strictly F-List-compatible BBCode editor, style & rainbow builder, and authentic live preview.",
+  "description": "Write F-List BBCode with a live preview and rainbow text.",
   "assets": "public"
 }

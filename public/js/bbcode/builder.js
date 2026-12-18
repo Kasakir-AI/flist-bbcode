@@ -38,7 +38,7 @@ export function validateCombo(combo = {}, mode = MODES.PROFILE) {
   const color = combo.color ? String(combo.color) : null;
   if (color && !OFFICIAL_COLOR_SET.has(color)) {
     errors.push(
-      `Invalid color "${color}". F-List only supports the 12 official lowercase colors (never hex codes).`,
+      `Invalid color "${color}". Use one of the 12 lowercase colors.`,
     );
   }
 
@@ -59,7 +59,7 @@ export function validateCombo(combo = {}, mode = MODES.PROFILE) {
   // Critical F-List nesting constraint: big/small/heading CANNOT nest with sub/sup in either order.
   if (size && script) {
     errors.push(
-      `[${size}] cannot be combined with [${script}] on F-List — size/heading tags and sub/sup tags forbid each other.`,
+      `[${size}] cannot be combined with [${script}]. F-List does not allow that nesting.`,
     );
   }
 

@@ -25,14 +25,14 @@ export function splitGraphemes(text) {
 
 export function validatePalette(colors) {
   if (!Array.isArray(colors) || colors.length === 0) {
-    throw new Error('Rainbow palette must contain at least one official F-List color.');
+    throw new Error('Rainbow palette needs at least one color.');
   }
   const clean = [];
   for (const raw of colors) {
     const c = String(raw);
     if (!OFFICIAL_COLOR_SET.has(c)) {
       throw new Error(
-        `Invalid F-List color "${c}". Only the 12 official lowercase colors are allowed (never hex codes).`,
+        `Invalid color "${c}". Use one of the 12 lowercase colors.`,
       );
     }
     clean.push(c);

@@ -207,9 +207,9 @@ export function parseBBCode(rawInput, options = {}) {
         const lower = param.toLowerCase();
         let detail;
         if (/^#?[0-9a-f]{3,8}$/i.test(param) || /^rgb/i.test(param)) {
-          detail = `Invalid color "${param}". F-List does not support hex or RGB colors — use one of the 12 official lowercase names.`;
+          detail = `Invalid color "${param}". Use one of the 12 lowercase names.`;
         } else if (OFFICIAL_COLOR_SET.has(lower)) {
-          detail = `Invalid color "${param}". F-List color names are strictly lowercase — use [color=${lower}].`;
+          detail = `Invalid color "${param}". Use the lowercase name [color=${lower}].`;
         } else if (lower === 'grey') {
           detail = `Invalid color "${param}". F-List spells this "gray" (American spelling, lowercase).`;
         } else {
@@ -547,7 +547,7 @@ export function parseBBCode(rawInput, options = {}) {
       mark = input.length;
     }
     if (selfSpec !== null && selfAllowed && !inLiteral) {
-      pushWarning('syntax', selfSpec.tag, `Unclosed [${selfSpec.tag}] tag — automatically closed at end of input.`);
+      pushWarning('syntax', selfSpec.tag, `Unclosed [${selfSpec.tag}] tag. Closed at the end of the text.`);
     }
     currentTag = prevTag;
     if (parent === null) return input.length;

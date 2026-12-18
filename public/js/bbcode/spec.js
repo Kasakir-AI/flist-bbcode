@@ -129,8 +129,8 @@ export const TAG_SPECS = Object.freeze([
     noClosingTag: false,
     syntax: '[color=cyan]text[/color]',
     example: '[color=cyan]Colored text[/color]',
-    description: 'Applies one of F-List\'s 12 official lowercase color names: red, orange, yellow, green, cyan, blue, purple, pink, white, gray, brown, black. Hex codes and uppercase names are rejected.',
-    nestingNote: 'Allowed inside [big], [small], [heading], [sub], and [sup]. Parameter is strictly case-sensitive.',
+    description: 'Applies one of 12 lowercase color names: red, orange, yellow, green, cyan, blue, purple, pink, white, gray, brown, black. Hex codes and uppercase names are rejected.',
+    nestingNote: 'Allowed inside [big], [small], [heading], [sub], and [sup]. The name must be lowercase.',
     shortcut: 'Ctrl+D',
   },
   {
@@ -429,7 +429,7 @@ export const TAG_SPECS = Object.freeze([
     noClosingTag: true,
     syntax: '[hr]',
     example: '[hr]',
-    description: 'Inserts a horizontal divider line. Self-closing — do not add [/hr].',
+    description: 'Inserts a horizontal divider line. Self-closing. Do not add [/hr].',
     nestingNote: 'Profiles/Forums only. Self-closing tag (no closing tag).',
     shortcut: '',
   },
@@ -535,15 +535,20 @@ export const RAINBOW_PRESETS = Object.freeze([
   { id: 'nb', name: 'Nonbinary', colors: ['yellow', 'white', 'purple', 'black'] },
 ]);
 
-export const SAMPLE_TEMPLATES = Object.freeze({
-  profile: `[center][heading][color=cyan]F-List BBCode Studio[/color][/heading]
-[small][color=gray]Strictly F-List-compatible BBCode — 12 official lowercase colors only[/color][/small][/center]
+export const TEMPLATES = Object.freeze([
+  {
+    id: 'profile',
+    label: 'Profile showcase',
+    group: 'Profiles',
+    mode: MODES.PROFILE,
+    text: `[center][heading][color=cyan]F-List BBCode Studio[/color][/heading]
+[small][color=gray]F-List BBCode, with the 12 lowercase colors[/color][/small][/center]
 [hr]
 [row]
 [col=3]
 [b][color=pink]Character Overview[/color][/b]
 [indent]Write in [b]bold[/b], [i]italics[/i], [u]underline[/u], [s]strike[/s], [sup]superscript[/sup], or [sub]subscript[/sub].
-Links render authentically: [url=https://wiki.f-list.net/List_of_BBCode_tags]F-List BBCode Wiki[/url]
+Links: [url=https://wiki.f-list.net/List_of_BBCode_tags]F-List BBCode Wiki[/url]
 Profile mention: [user]Example[/user] [icon]Example[/icon] [eicon]flist[/eicon][/indent]
 [/col]
 [col=3]
@@ -556,33 +561,86 @@ Profile mention: [user]Example[/user] [icon]Example[/icon] [eicon]flist[/eicon][
 [left][b][color=green]Always Open To:[/color][/b] Long-form storytelling, character development, and clean formatting.
 [b][color=orange]Noparse Example:[/color][/b] [noparse][color=cyan][b]Shown literally![/b][/color][/noparse][/left]
 [/collapse]`,
+  },
+  {
+    id: 'characterSheet',
+    label: 'Character sheet',
+    group: 'Profiles',
+    mode: MODES.PROFILE,
+    text: `[center][heading][color=cyan]Character name[/color][/heading][/center]
+[hr]
+[b]Species:[/b] Species
+[b]Age:[/b] Age
+[b]Gender:[/b] Gender
+[b]Height:[/b] Height
+[b]Build:[/b] Build
+[b]Orientation:[/b] Orientation
+[b]Role:[/b] Role
 
-  fchatAd: `[b][color=cyan]★[/color] [color=pink]Late-Night Sci-Fi & Fantasy Roleplay[/color] [color=cyan]★[/color][/b]
-[sub][color=gray]Literate · Multi-paragraph · Story-focused · Friendly OOC[/color][/sub]
+[b]Appearance[/b]
+Write a few lines about how they look.
 
-Looking for a partner for [b]character-driven plots[/b] with rich atmosphere and banter!
-[color=yellow]▸[/color] [b]Settings:[/b] Starport noir, arcane academy, or frontier expedition
-[color=yellow]▸[/color] [b]Rooms:[/b] [channel]Story Driven LFRP[/channel] · [session=Starport Lounge]ADH-0123456789abcdef0123[/session]
-[color=yellow]▸[/color] [b]Details:[/b] [spoiler][color=green]Drop a whisper with your favorite hook or character concept![/color][/spoiler]
+[b][color=pink]Personality[/color][/b]
+Write a few lines about how they act.
 
-[i]Say hi to [user]Example[/user] or check [url=https://www.f-list.net]my profile[/url]![/i]`,
+[collapse=Backstory]
+Write a few lines about where they came from.
+[/collapse]
 
-  loreSheet: `[center][heading][color=orange]The Obsidian Archive[/color][/heading][/center]
+[b][color=gray]OOC notes[/color][/b]
+Write a few lines about how you like to play.`,
+  },
+  {
+    id: 'rpPreferences',
+    label: 'RP preferences',
+    group: 'Profiles',
+    mode: MODES.PROFILE,
+    text: `[center][heading]Writing style[/heading][/center]
+[b]Reply length:[/b] Write a few lines about the length you like.
+[b]Point of view:[/b] First, second, or third person.
+[b]Tense:[/b] Past or present.
+
+[b]Timezone:[/b] Your timezone
+[b]Availability:[/b] Write a few lines about when you are around.
+
+[b]Contact[/b]
+Write a few lines about how you like to be contacted.
+
+[b][color=green]Likes[/color][/b]
+[indent]• Write a few lines about what you enjoy.[/indent]
+
+[b][color=yellow]Ask first[/color][/b]
+[indent]• Write a few lines about what to check before a scene.[/indent]
+
+[b][color=red]Hard limits[/color][/b]
+[indent]• Write a few lines about what is off the table.[/indent]`,
+  },
+  {
+    id: 'loreSheet',
+    label: 'Lore sheet',
+    group: 'Profiles',
+    mode: MODES.PROFILE,
+    text: `[center][heading][color=orange]The Obsidian Archive[/color][/heading][/center]
 [hr]
 [justify]Deep beneath the glass spires sits a vault of forgotten star charts. Travelers who cross the threshold leave a token at the lantern post before descending.[/justify]
 
-[collapse=Chapter I — Arrival]
+[collapse=Chapter I. Arrival]
 [left][b][color=yellow]Setting Notes[/color][/b]
 [indent]• Rain-slicked basalt steps lit by cyan lanterns
 • Whispered treaties etched in bronze
 • [spoiler]The archivist never sleeps.[/spoiler][/indent][/left]
 [/collapse]
 
-[collapse=Chapter II — Hooks & Rumors]
+[collapse=Chapter II. Hooks and rumors]
 [left][quote]Three ships vanished past the outer buoy, yet their beacons still chime at midnight.[/quote][/left]
 [/collapse]`,
-
-  columns: `[center][big][b][color=pink]Two-Column Profile Card[/color][/b][/big][/center]
+  },
+  {
+    id: 'columns',
+    label: 'Two-column card',
+    group: 'Profiles',
+    mode: MODES.PROFILE,
+    text: `[center][big][b][color=pink]Two-Column Profile Card[/color][/b][/big][/center]
 [hr]
 [row]
 [col=3]
@@ -600,5 +658,81 @@ Looking for a partner for [b]character-driven plots[/b] with rich atmosphere and
 [/col]
 [/row]
 [hr]
-[right][small][color=gray]Profile card by [user]Example[/user][/color][/small][/right]`,
-});
+[right][small][color=gray]Profile card[/color][/small] by [user]Example[/user][/right]`,
+  },
+  {
+    id: 'artCredits',
+    label: 'Art credits',
+    group: 'Profiles',
+    mode: MODES.PROFILE,
+    text: `[center][heading]Art credits[/heading][/center]
+[b]Portrait:[/b] Artist name, [url=https://example.com]Artist page[/url]
+[b]Full body:[/b] Artist name, [url=https://example.com]Artist page[/url]
+[b]Reference:[/b] Artist name, [url=https://example.com]Artist page[/url]`,
+  },
+  {
+    id: 'relationships',
+    label: 'Relationships',
+    group: 'Profiles',
+    mode: MODES.PROFILE,
+    text: `[center][heading]Relationships[/heading][/center]
+[b]Partner:[/b] [user]Example[/user]
+[indent]Write a few lines about how they know each other.[/indent]
+[b]Friend:[/b] [user]Example[/user]
+[indent]Write a few lines about this bond.[/indent]`,
+  },
+  {
+    id: 'altHub',
+    label: 'Character hub',
+    group: 'Profiles',
+    mode: MODES.PROFILE,
+    text: `[center][heading]Characters[/heading][/center]
+[icon]Example[/icon] [user]Example[/user]
+[indent]Write a few lines about this character.[/indent]
+[hr]
+[icon]Example[/icon] [user]Example[/user]
+[indent]Write a few lines about this character.[/indent]`,
+  },
+  {
+    id: 'updateLog',
+    label: 'Update log',
+    group: 'Profiles',
+    mode: MODES.PROFILE,
+    text: `[collapse=Update log]
+[b]Latest:[/b] Write a few lines about what changed.
+[b]Earlier:[/b] Write a few lines about an older change.
+[/collapse]`,
+  },
+  {
+    id: 'fchatAd',
+    label: 'F-Chat ad',
+    group: 'F-Chat',
+    mode: MODES.FCHAT,
+    text: `[b][color=cyan]★[/color] [color=pink]Late-Night Sci-Fi & Fantasy Roleplay[/color] [color=cyan]★[/color][/b]
+[sub][color=gray]Literate · Multi-paragraph · Story-focused · Friendly OOC[/color][/sub]
+
+Looking for a partner for [b]character-driven plots[/b] with rich atmosphere and banter!
+[color=yellow]▸[/color] [b]Settings:[/b] Starport noir, arcane academy, or frontier expedition
+[color=yellow]▸[/color] [b]Rooms:[/b] [channel]Story Driven LFRP[/channel] · [session=Starport Lounge]ADH-0123456789abcdef0123[/session]
+[color=yellow]▸[/color] [b]Details:[/b] [spoiler][color=green]Drop a whisper with your favorite hook or character concept![/color][/spoiler]
+
+[i]Say hi to [user]Example[/user] or check [url=https://www.f-list.net]my profile[/url]![/i]`,
+  },
+  {
+    id: 'fchatShortAd',
+    label: 'Short ad',
+    group: 'F-Chat',
+    mode: MODES.FCHAT,
+    text: '[b][color=cyan]Character name[/color][/b] is looking for a short scene. Say hi to [user]Example[/user].',
+  },
+  {
+    id: 'fchatLookingFor',
+    label: 'Looking for',
+    group: 'F-Chat',
+    mode: MODES.FCHAT,
+    text: `[b][color=pink]Looking for[/color][/b]
+• A scene with a clear start and end
+• Write a few lines about the tone you want
+• [user]Example[/user]`,
+  },
+].map((entry) => Object.freeze(entry)));

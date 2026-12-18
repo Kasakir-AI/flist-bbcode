@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Strictly F-List-compatible BBCode editor, any-combination style & rainbow builder, and authentic Default/Dark/Light F-List live preview.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Write F-List BBCode with a live preview and rainbow text.">
   <meta name="color-scheme" content="dark">
-  <title>F-List BBCode Studio — Kasakir</title>
+  <title>F-List BBCode Studio</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/atkinson-next-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/martian-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -24,47 +24,47 @@
         </span>
         <div class="brand-titles">
           <h1>F-List BBCode Studio</h1>
-          <p class="brand-sub">Strictly F-List-compatible tags, 12 official lowercase colors, live preview &amp; rainbow builder</p>
+          <p class="brand-sub">Write F-List BBCode with a live preview and rainbow text.</p>
         </div>
       </div>
 
       <div class="top-controls">
         <div class="seg seg-pill" role="group" aria-label="F-List compatibility mode">
-          <button id="mode-profile" type="button" class="seg-btn is-active" aria-pressed="true">Profiles &amp; Forums</button>
-          <button id="mode-fchat" type="button" class="seg-btn" aria-pressed="false">F-Chat Only</button>
+          <button id="mode-profile" type="button" class="seg-btn is-active" aria-pressed="true">Profiles and forums</button>
+          <button id="mode-fchat" type="button" class="seg-btn" aria-pressed="false">F-Chat only</button>
         </div>
 
         <div class="seg" role="tablist" aria-label="Studio workspace view">
           <button id="tab-formatter" type="button" role="tab" class="seg-btn is-active-soft" aria-selected="true" aria-controls="view-formatter">Formatter</button>
           <button id="tab-rainbow" type="button" role="tab" class="seg-btn" aria-selected="false" aria-controls="view-rainbow">
-            <span class="rb-dot" aria-hidden="true"></span>Rainbow Generator
+            <span class="rb-dot" aria-hidden="true"></span>Rainbow
           </button>
         </div>
 
-        <button id="open-reference" type="button" class="btn">Tag Reference</button>
+        <button id="open-reference" type="button" class="btn">Tag reference</button>
       </div>
     </div>
   </header>
 
   <main class="studio-shell">
     <!-- FORMATTER VIEW -->
-    <section id="view-formatter" class="studio-view" role="tabpanel" aria-labelledby="tab-formatter">
-      <!-- Any-Combination Style & Color Builder -->
-      <section class="panel panel-pad combo-panel" aria-label="Style and color combination builder">
+    <section id="view-formatter" class="studio-view" role="tabpanel" aria-labelledby="tab-formatter" data-phone-panel="edit">
+      <button id="styles-toggle" type="button" class="btn" aria-expanded="false" aria-controls="combo-panel">Styles</button>
+      <section id="combo-panel" class="panel panel-pad combo-panel" aria-label="Style and color combination builder">
         <div class="toolbar-row">
           <span class="row-label">Core</span>
           <button type="button" data-combo-flag="b" class="tag-btn btn-bold" title="Bold [b] (Ctrl+B)" aria-pressed="false">B</button>
           <button type="button" data-combo-flag="i" class="tag-btn btn-italic" title="Italic [i] (Ctrl+I)" aria-pressed="false">I</button>
           <button type="button" data-combo-flag="u" class="tag-btn btn-underline" title="Underline [u] (Ctrl+U)" aria-pressed="false">U</button>
           <button type="button" data-combo-flag="s" class="tag-btn btn-strike" title="Strikethrough [s] (Ctrl+S)" aria-pressed="false">S</button>
-          <button type="button" data-combo-script="sup" class="tag-btn" title="Superscript [sup] — cannot combine with big/small/heading or url" aria-pressed="false">x²</button>
-          <button type="button" data-combo-script="sub" class="tag-btn" title="Subscript [sub] — cannot combine with big/small/heading or url" aria-pressed="false">x₂</button>
+          <button type="button" data-combo-script="sup" class="tag-btn" title="Superscript [sup]. Cannot combine with big, small, heading, or a url." aria-pressed="false">x²</button>
+          <button type="button" data-combo-script="sub" class="tag-btn" title="Subscript [sub]. Cannot combine with big, small, heading, or a url." aria-pressed="false">x₂</button>
           <button type="button" data-combo-flag="spoiler" class="tag-btn" title="Spoiler [spoiler] (Ctrl+K)" aria-pressed="false">Spoiler</button>
-          <button type="button" data-combo-flag="noparse" class="tag-btn" title="Wrap output in [noparse] to show literal BBCode (Ctrl+N)" aria-pressed="false">NoParse</button>
+          <button type="button" data-combo-flag="noparse" class="tag-btn" title="Wrap output in [noparse] to show literal BBCode (Ctrl+N)" aria-pressed="false">Noparse</button>
 
           <span class="row-sep" aria-hidden="true"></span>
 
-          <span class="row-label">Profile Only</span>
+          <span class="row-label">Profile only</span>
           <button type="button" data-combo-size="big" data-profile-only="true" class="tag-btn" title="Big [big] (Profiles & Forums only)" aria-pressed="false">Big</button>
           <button type="button" data-combo-size="small" data-profile-only="true" class="tag-btn" title="Small [small] (Profiles & Forums only)" aria-pressed="false">Small</button>
           <button type="button" data-combo-size="heading" data-profile-only="true" class="tag-btn" title="Heading [heading] (Profiles & Forums only)" aria-pressed="false">Heading</button>
@@ -78,8 +78,8 @@
         </div>
 
         <div class="toolbar-row">
-          <span class="row-label">12 Official Colors</span>
-          <div id="combo-swatches" class="swatch-row" role="group" aria-label="F-List 12 official lowercase colors"></div>
+          <span class="row-label">Colors</span>
+          <div id="combo-swatches" class="swatch-row" role="group" aria-label="12 lowercase colors"></div>
           <button id="combo-rainbow-toggle" type="button" class="tag-btn" title="Apply active Rainbow Generator palette inside this combo" aria-pressed="false">
             <span class="rb-dot" aria-hidden="true"></span>Rainbow
           </button>
@@ -99,7 +99,7 @@
 
         <div id="combo-extras" class="combo-extras" hidden>
           <div id="collapse-title-wrap" class="inline-field" hidden>
-            <label for="combo-collapse-title">Collapse Header</label>
+            <label for="combo-collapse-title">Collapse header</label>
             <input id="combo-collapse-title" type="text" value="Details" placeholder="Section title" maxlength="80">
           </div>
           <div id="url-wrap" class="inline-field">
@@ -110,13 +110,13 @@
 
         <div class="combo-footer">
           <div class="formula-box">
-            <code id="combo-formula" class="formula-code">Select any combination of styles &amp; colors above, then wrap your selection or all text.</code>
+            <code id="combo-formula" class="formula-code">Pick styles above, then wrap the selection or everything.</code>
             <span id="combo-conflict" class="combo-conflict" hidden></span>
           </div>
           <div class="combo-actions">
-            <button id="toggle-extras" type="button" class="btn btn-sm btn-ghost">URL / Title</button>
-            <button id="apply-selection" type="button" class="btn btn-primary">Wrap Selection</button>
-            <button id="apply-all" type="button" class="btn">Wrap All</button>
+            <button id="toggle-extras" type="button" class="btn btn-sm btn-ghost">URL or title</button>
+            <button id="apply-selection" type="button" class="btn btn-primary">Wrap selection</button>
+            <button id="apply-all" type="button" class="btn">Wrap all</button>
             <button id="reset-combo" type="button" class="btn btn-ghost">Reset</button>
           </div>
         </div>
@@ -124,19 +124,24 @@
 
       <!-- Split Editor & Authentic F-List Live Preview -->
       <div class="split-grid">
-        <section class="panel workspace-pane" aria-label="BBCode source editor">
+        <section class="panel workspace-pane editor-pane" aria-label="BBCode source editor">
           <div class="panel-head">
-            <span class="panel-title">BBCode Editor</span>
+            <span class="panel-title">Editor</span>
             <div class="pane-actions">
               <select id="template-select" class="select-compact" aria-label="Load starter template">
-                <option value="">Templates…</option>
-                <option value="profile">Profile Showcase</option>
-                <option value="fchatAd">F-Chat RP Ad</option>
-                <option value="loreSheet">Collapsible Lore Sheet</option>
-                <option value="columns">Two-Column Card</option>
+                <option value="">Templates</option>
               </select>
-              <button id="strip-all-tags" type="button" class="btn btn-sm" title="Remove all BBCode tags leaving plain text">Plain Text</button>
+              <button id="strip-all-tags" type="button" class="btn btn-sm" title="Remove all BBCode tags leaving plain text">Plain text</button>
+              <button id="share-editor" type="button" class="btn btn-sm">Share link</button>
               <button id="copy-editor" type="button" class="btn btn-sm btn-primary">Copy BBCode</button>
+            </div>
+          </div>
+
+          <div id="share-bar" class="share-bar" role="region" aria-label="Shared BBCode" hidden>
+            <p>This link has shared BBCode.</p>
+            <div class="pane-actions">
+              <button id="share-open" type="button" class="btn btn-sm btn-primary">Open it</button>
+              <button id="share-keep" type="button" class="btn btn-sm">Keep my draft</button>
             </div>
           </div>
 
@@ -145,14 +150,14 @@
             class="editor-textarea"
             spellcheck="false"
             aria-label="F-List BBCode source input"
-            placeholder="Write or paste F-List BBCode here… Use Ctrl+B/I/U/S/K/L/N or the style builder above."
+            placeholder="Write or paste BBCode here. You can also use the style builder above."
           ></textarea>
 
           <div class="diag-bar" aria-live="polite">
             <div class="diag-summary">
-              <span id="diag-status" class="diag-ok">✓ 100% F-List Profile-compatible</span>
+              <span id="diag-status" class="diag-ok">✓ Works on profiles and forums</span>
               <div class="diag-meta">
-                <button id="strip-incompatible" type="button" class="btn btn-sm btn-warn" hidden>Strip Incompatible Tags</button>
+                <button id="strip-incompatible" type="button" class="btn btn-sm btn-warn" hidden>Strip incompatible tags</button>
                 <span id="editor-limit-pill" class="limit-pill">0 / 50,000 chars</span>
               </div>
             </div>
@@ -160,13 +165,13 @@
           </div>
         </section>
 
-        <section class="panel workspace-pane" aria-label="Live F-List preview">
+        <section class="panel workspace-pane preview-pane" aria-label="Live F-List preview">
           <div class="panel-head">
-            <span class="panel-title">Live F-List Preview</span>
+            <span class="panel-title">Preview</span>
             <div class="pane-actions">
               <label class="toggle-label" title="Fetch real [icon] and [eicon] images from static.f-list.net">
                 <input id="live-media-toggle" type="checkbox">
-                <span>Live Avatars/Eicons</span>
+                <span>Live avatars and eicons</span>
               </label>
               <div class="seg seg-pill" role="group" aria-label="F-List preview theme">
                 <button type="button" data-fl-theme-btn="default" class="seg-btn is-active" aria-pressed="true">Default</button>
@@ -179,6 +184,10 @@
           <div id="live-preview" class="fl-preview preview-viewport" data-fl-theme="default"></div>
         </section>
       </div>
+      <div id="phone-switch" role="group" aria-label="Editor or preview">
+        <button id="phone-edit" type="button" class="btn" aria-pressed="true">Edit</button>
+        <button id="phone-preview" type="button" class="btn" aria-pressed="false">Preview</button>
+      </div>
     </section>
 
     <!-- RAINBOW GENERATOR VIEW -->
@@ -186,37 +195,37 @@
       <section class="panel panel-pad rainbow-controls" aria-label="Rainbow text controls">
         <div class="field-group">
           <div class="field-head">
-            <label for="rb-input" class="panel-title">Text to Rainbowify</label>
-            <button id="rb-use-selection" type="button" class="btn btn-sm btn-ghost">Use Editor Selection</button>
+            <label for="rb-input" class="panel-title">Text</label>
+            <button id="rb-use-selection" type="button" class="btn btn-sm btn-ghost">Use editor selection</button>
           </div>
-          <textarea id="rb-input" class="rainbow-textarea" placeholder="Type text to color with F-List's 12 official lowercase colors…">Welcome to my F-List profile!</textarea>
+          <textarea id="rb-input" class="rainbow-textarea" placeholder="Type text to color with the 12 lowercase colors.">Welcome to my F-List profile!</textarea>
         </div>
 
         <div class="field-group">
-          <span class="panel-title">F-List 12-Color Presets</span>
+          <span class="panel-title">Presets</span>
           <div id="rb-presets" class="preset-grid"></div>
         </div>
 
         <div class="field-group">
           <div class="field-head">
-            <span class="panel-title">Custom Color Sequence (12 Official Only)</span>
+            <span class="panel-title">Your colors</span>
             <div class="pane-actions">
               <button id="rb-reverse-seq" type="button" class="btn btn-sm btn-ghost">Reverse</button>
               <button id="rb-clear-seq" type="button" class="btn btn-sm btn-ghost">Clear</button>
             </div>
           </div>
           <div id="rb-sequence" class="seq-tray" aria-label="Active rainbow color sequence"></div>
-          <div id="rb-adders" class="adder-grid" aria-label="Add official F-List color to sequence"></div>
+          <div id="rb-adders" class="adder-grid" aria-label="Add a color"></div>
         </div>
 
         <div class="rb-options-grid">
           <div class="field-group">
             <span class="panel-title">Granularity</span>
             <div class="seg" role="group" aria-label="Rainbow granularity">
-              <button type="button" data-rb-gran="letter" class="seg-btn is-active" aria-pressed="true">Per Letter</button>
-              <button type="button" data-rb-gran="word" class="seg-btn" aria-pressed="false">Per Word</button>
-              <button type="button" data-rb-gran="bands" class="seg-btn" aria-pressed="false">Compact Bands</button>
-              <button type="button" data-rb-gran="line" class="seg-btn" aria-pressed="false">Per Line</button>
+              <button type="button" data-rb-gran="letter" class="seg-btn is-active" aria-pressed="true">Per letter</button>
+              <button type="button" data-rb-gran="word" class="seg-btn" aria-pressed="false">Per word</button>
+              <button type="button" data-rb-gran="bands" class="seg-btn" aria-pressed="false">Compact bands</button>
+              <button type="button" data-rb-gran="line" class="seg-btn" aria-pressed="false">Per line</button>
             </div>
           </div>
 
@@ -232,7 +241,7 @@
 
         <div class="field-group">
           <div class="field-head">
-            <label for="rb-offset" class="panel-title">Cycle Offset</label>
+            <label for="rb-offset" class="panel-title">Cycle offset</label>
             <span id="rb-offset-readout" class="slider-readout">0 (red)</span>
           </div>
           <div class="slider-row">
@@ -241,7 +250,7 @@
         </div>
 
         <div class="field-group">
-          <span class="panel-title">Extra Formatting Wrappers</span>
+          <span class="panel-title">Also apply</span>
           <div class="toolbar-row">
             <button type="button" data-rb-flag="b" class="tag-btn btn-bold is-active" aria-pressed="true">B</button>
             <button type="button" data-rb-flag="i" class="tag-btn btn-italic" aria-pressed="false">I</button>
@@ -262,7 +271,7 @@
 
       <section class="panel rainbow-output-pane" aria-label="Rainbow preview and output">
         <div class="panel-head">
-          <span class="panel-title">Authentic Rainbow Preview</span>
+          <span class="panel-title">Preview</span>
           <div class="seg seg-pill" role="group" aria-label="Rainbow preview theme">
             <button type="button" data-fl-theme-btn="default" class="seg-btn is-active" aria-pressed="true">Default</button>
             <button type="button" data-fl-theme-btn="dark" class="seg-btn" aria-pressed="false">Dark</button>
@@ -274,7 +283,7 @@
 
         <div class="limit-meter" aria-label="F-Chat byte limit">
           <div class="limit-meter-head">
-            <span id="rb-limit-status" class="diag-ok">✓ Fits an F-Chat message or ad (50,000 bytes)</span>
+            <span id="rb-limit-status" class="diag-ok">✓ Fits in an F-Chat message or ad</span>
             <span id="rb-char-count" class="limit-pill">0 chars</span>
           </div>
           <div class="limit-bars">
@@ -287,16 +296,16 @@
             </div>
           </div>
           <div id="rb-limit-tip" class="limit-tip" hidden>
-            <span>Tip: Compact Bands cuts BBCode tag overhead dramatically for long F-Chat posts.</span>
-            <button id="rb-switch-bands" type="button" class="btn btn-sm btn-warn">Switch to Compact Bands</button>
+            <span>Compact bands use fewer tags, so a long post stays smaller.</span>
+            <button id="rb-switch-bands" type="button" class="btn btn-sm btn-warn">Use compact bands</button>
           </div>
         </div>
 
         <div class="panel-head">
-          <span class="panel-title">Generated F-List BBCode</span>
+          <span class="panel-title">BBCode</span>
           <div class="pane-actions">
-            <button id="rb-insert" type="button" class="btn btn-sm">Insert into Editor</button>
-            <button id="rb-replace" type="button" class="btn btn-sm">Replace Editor</button>
+            <button id="rb-insert" type="button" class="btn btn-sm">Insert into editor</button>
+            <button id="rb-replace" type="button" class="btn btn-sm">Replace editor</button>
             <button id="rb-copy" type="button" class="btn btn-sm btn-primary">Copy BBCode</button>
           </div>
         </div>
@@ -306,7 +315,7 @@
   </main>
 
   <footer class="studio-foot">
-    <span>F-List BBCode Studio by <a href="https://kasakir.dev">Kasakir-AI</a> · Strict F-List Core / Standard / Chat BBCode parser</span>
+    <span>Made by <a href="https://kasakir.dev">Kasakir-AI</a>. Not affiliated with F-List.</span>
     <div class="foot-links">
       <a href="https://wiki.f-list.net/List_of_BBCode_tags" target="_blank" rel="noopener noreferrer">F-List BBCode Wiki</a>
       <a href="https://github.com/Kasakir-AI/flist-bbcode" target="_blank" rel="noopener noreferrer">Source on GitHub</a>
@@ -317,26 +326,26 @@
   <div id="ref-backdrop" class="drawer-backdrop" hidden></div>
   <aside id="ref-drawer" class="ref-drawer" role="dialog" aria-modal="true" aria-labelledby="ref-drawer-title" hidden>
     <div class="drawer-head">
-      <h2 id="ref-drawer-title">F-List BBCode Tag Reference</h2>
+      <h2 id="ref-drawer-title">Tag reference</h2>
       <button id="close-reference" type="button" class="btn btn-sm">Close</button>
     </div>
 
     <div class="drawer-search">
-      <input id="ref-search" type="search" class="search-input" placeholder="Search tags, syntax, nesting rules, or F-Chat…" aria-label="Search F-List BBCode tags">
+      <input id="ref-search" type="search" class="search-input" placeholder="Search tags, syntax, or nesting rules." aria-label="Search F-List BBCode tags">
       <div class="filter-pills" role="group" aria-label="Filter reference tags">
         <button type="button" data-ref-filter="all" class="tag-btn is-active">All</button>
-        <button type="button" data-ref-filter="fchat-safe" class="tag-btn">F-Chat Safe</button>
-        <button type="button" data-ref-filter="profile-only" class="tag-btn">Profiles Only</button>
-        <button type="button" data-ref-filter="fchat-only" class="tag-btn">F-Chat Only</button>
+        <button type="button" data-ref-filter="fchat-safe" class="tag-btn">F-Chat safe</button>
+        <button type="button" data-ref-filter="profile-only" class="tag-btn">Profiles only</button>
+        <button type="button" data-ref-filter="fchat-only" class="tag-btn">F-Chat only</button>
         <button type="button" data-ref-filter="formatting" class="tag-btn">Formatting</button>
         <button type="button" data-ref-filter="layout" class="tag-btn">Layout</button>
-        <button type="button" data-ref-filter="links" class="tag-btn">Links &amp; Icons</button>
+        <button type="button" data-ref-filter="links" class="tag-btn">Links and icons</button>
       </div>
     </div>
 
     <div class="drawer-body">
       <div class="ref-colors-card">
-        <span class="panel-title">12 Official Lowercase Colors (Click to Insert)</span>
+        <span class="panel-title">Colors (click to insert)</span>
         <div id="ref-colors-grid" class="ref-colors-grid"></div>
       </div>
       <div id="ref-tag-list"></div>
