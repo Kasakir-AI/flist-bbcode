@@ -1157,6 +1157,7 @@ function wireEvents() {
   $('rb-replace').addEventListener('click', () => {
     const out = $('rb-output').textContent;
     if (!out) return;
+    switchView('formatter');
     applyEditorEdit({
       start: 0,
       end: editor.value.length,
@@ -1164,7 +1165,6 @@ function wireEvents() {
       selectStart: 0,
       selectEnd: 0,
     });
-    switchView('formatter');
     showToast('Replaced editor with rainbow BBCode');
   });
 
