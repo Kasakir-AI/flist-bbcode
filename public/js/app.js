@@ -3,8 +3,8 @@ import {
   MODES,
   OFFICIAL_COLORS,
   RAINBOW_PRESETS,
-  SAMPLE_TEMPLATES,
   STUDIO_LIMITS,
+  TEMPLATES,
   TAG_SPECS,
   fitsEditorLimit,
   isTagAllowedInMode,
@@ -669,6 +669,32 @@ function applyEditorEdit(edit) {
   return true;
 }
 
+function templateById(id) {
+  return TEMPLATES.find((tpl) => tpl.id === id) || null;
+}
+
+function defaultSampleText() {
+  return templateById('profile').text;
+}
+
+function fillTemplateSelect() {
+  const select = $('template-select');
+  let groupName = '';
+  let optgroup = null;
+  for (const tpl of TEMPLATES) {
+    if (tpl.group !== groupName) {
+      groupName = tpl.group;
+      optgroup = document.createElement('optgroup');
+      optgroup.label = tpl.group;
+      select.appendChild(optgroup);
+    }
+    const option = document.createElement('option');
+    option.value = tpl.id;
+    option.textContent = tpl.label;
+    optgroup.appendChild(option);
+  }
+}
+
 function hideShareBar() {
   pendingShare = null;
   $('share-bar').hidden = true;
@@ -709,7 +735,7 @@ async function consumeShareLink() {
     return;
   }
   const current = $('bbcode-editor').value;
-  const replaceNow = current.length === 0 || current === SAMPLE_TEMPLATES.profile || current === shared.text;
+  const replaceNow = current.length === 0 || current === defaultSampleText() || current === shared.text;
   if (state.mode !== shared.mode) {
     state.mode = shared.mode;
     sanitizeStateForMode();
@@ -1124,24 +1150,23 @@ function wireEvents() {
 
   // Templates
   $('template-select').addEventListener('change', (e) => {
-    const key = e.target.value;
-    if (!key || !SAMPLE_TEMPLATES[key]) return;
-    if (key === 'fchatAd' && state.mode !== MODES.FCHAT) {
-      state.mode = MODES.FCHAT;
+    const tpl = templateById(e.target.value);
+    e.target.value = '';
+    if (!tpl) return;
+    if (state.mode !== tpl.mode) {
+      state.mode = tpl.mode;
       sanitizeStateForMode();
       updateModeControls();
       updateComboUI();
       updateRainbowUI();
     }
-    const text = SAMPLE_TEMPLATES[key];
     const applied = applyEditorEdit({
       start: 0,
       end: editor.value.length,
-      text,
+      text: tpl.text,
       selectStart: 0,
       selectEnd: 0,
     });
-    e.target.value = '';
     if (applied) showToast('Loaded template');
   });
 
@@ -1367,7 +1392,8 @@ function init() {
   const editor = $('bbcode-editor');
   editor.maxLength = STUDIO_LIMITS.editorChars;
   $('rb-input').maxLength = STUDIO_LIMITS.rainbowInputChars;
-  editor.value = savedText !== null ? savedText : SAMPLE_TEMPLATES.profile;
+  fillTemplateSelect();
+  editor.value = savedText !== null ? savedText : defaultSampleText();
 
   initSwatchesAndColors();
   wireEvents();
