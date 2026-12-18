@@ -88,6 +88,8 @@ function showToast(msg) {
   toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2200);
 }
 
+let draftTrimmed = false;
+
 function loadSavedState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -98,13 +100,13 @@ function loadSavedState() {
     if (typeof saved.liveMedia === 'boolean') state.liveMedia = saved.liveMedia;
     if (typeof saved.editorText !== 'string') return null;
     if (!fitsEditorLimit(saved.editorText)) {
-      saved.editorText = '';
+      saved.editorText = saved.editorText.slice(0, STUDIO_LIMITS.editorChars);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
       } catch {
         // Leave the stored draft if this rewrite cannot shrink it.
       }
-      return null;
+      draftTrimmed = true;
     }
     return saved.editorText;
   } catch {
@@ -518,6 +520,15 @@ function updateRainbowUI() {
     if (state.view !== 'rainbow') return;
     paintRainbow();
   });
+}
+
+function rainbowOutput() {
+  if (rainbowFrame) {
+    cancelAnimationFrame(rainbowFrame);
+    rainbowFrame = 0;
+    paintRainbow();
+  }
+  return $('rb-output').textContent;
 }
 
 function paintRainbow() {
@@ -1206,14 +1217,14 @@ function wireEvents() {
   });
 
   $('rb-insert').addEventListener('click', () => {
-    const out = $('rb-output').textContent;
+    const out = rainbowOutput();
     if (!out) return;
     switchView('formatter');
     if (insertAtCursor(out)) showToast('Inserted rainbow BBCode into editor');
   });
 
   $('rb-replace').addEventListener('click', () => {
-    const out = $('rb-output').textContent;
+    const out = rainbowOutput();
     if (!out) return;
     switchView('formatter');
     const applied = applyEditorEdit({
@@ -1227,7 +1238,7 @@ function wireEvents() {
   });
 
   $('rb-copy').addEventListener('click', async () => {
-    const out = $('rb-output').textContent;
+    const out = rainbowOutput();
     if (!out) return;
     try {
       await navigator.clipboard.writeText(out);
@@ -1282,6 +1293,7 @@ function init() {
   updateComboUI();
   updateEditorAndPreview();
   updateRainbowUI();
+  if (draftTrimmed) showToast('Your saved draft was over 200,000 characters, so it was trimmed');
 }
 
 init();
