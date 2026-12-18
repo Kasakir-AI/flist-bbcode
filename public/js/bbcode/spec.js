@@ -41,6 +41,18 @@ export const FLIST_LIMITS = Object.freeze({
   profile: 50000,
 });
 
+// Bounds for the studio itself. F-List's post limit is FLIST_LIMITS; these leave room to edit.
+export const STUDIO_LIMITS = Object.freeze({
+  editorChars: 200000,
+  rainbowInputChars: 5000,
+  livePreviewImages: 100,
+  saveDebounceMs: 400,
+});
+
+export function fitsEditorLimit(text) {
+  return String(text ?? '').length <= STUDIO_LIMITS.editorChars;
+}
+
 export const ALLOWED_IN_SIZE_OR_HEADING = Object.freeze(['url', 'i', 'u', 'b', 'color', 's']);
 export const ALLOWED_IN_SCRIPT = Object.freeze(['b', 'i', 'u', 's', 'color']);
 

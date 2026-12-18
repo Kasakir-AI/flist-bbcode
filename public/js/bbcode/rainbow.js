@@ -10,12 +10,15 @@ export const RAINBOW_MODES = Object.freeze(['letter', 'word', 'bands', 'line']);
 export const RAINBOW_PATTERNS = Object.freeze(['loop', 'wave', 'reverse']);
 
 const utf8Encoder = new TextEncoder();
+const graphemeSegmenter =
+  typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : null;
 
 export function splitGraphemes(text) {
   const str = String(text ?? '');
-  if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
-    const seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-    return Array.from(seg.segment(str), (s) => s.segment);
+  if (graphemeSegmenter) {
+    return Array.from(graphemeSegmenter.segment(str), (s) => s.segment);
   }
   return Array.from(str);
 }

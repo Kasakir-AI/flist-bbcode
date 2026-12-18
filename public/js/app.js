@@ -4,7 +4,9 @@ import {
   OFFICIAL_COLORS,
   RAINBOW_PRESETS,
   SAMPLE_TEMPLATES,
+  STUDIO_LIMITS,
   TAG_SPECS,
+  fitsEditorLimit,
   isTagAllowedInMode,
 } from './bbcode/spec.js';
 import { parseBBCode, stripAllTags, stripIncompatibleTags } from './bbcode/parser.js';
@@ -94,26 +96,54 @@ function loadSavedState() {
     if (saved.mode === MODES.FCHAT || saved.mode === MODES.PROFILE) state.mode = saved.mode;
     if (['default', 'dark', 'light'].includes(saved.flTheme)) state.flTheme = saved.flTheme;
     if (typeof saved.liveMedia === 'boolean') state.liveMedia = saved.liveMedia;
-    return typeof saved.editorText === 'string' ? saved.editorText : null;
+    if (typeof saved.editorText !== 'string') return null;
+    if (!fitsEditorLimit(saved.editorText)) {
+      saved.editorText = '';
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+      } catch {
+        // Leave the stored draft if this rewrite cannot shrink it.
+      }
+      return null;
+    }
+    return saved.editorText;
   } catch {
     return null;
   }
 }
 
-function persistState() {
+let saveTimer = 0;
+let autosaveFailed = false;
+
+function writeState() {
+  if (autosaveFailed) return;
   try {
+    const editor = $('bbcode-editor');
+    const editorText = editor ? editor.value.slice(0, STUDIO_LIMITS.editorChars) : '';
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
         mode: state.mode,
         flTheme: state.flTheme,
         liveMedia: state.liveMedia,
-        editorText: $('bbcode-editor').value,
+        editorText,
       }),
     );
   } catch {
-    // Ignore storage quota / private mode errors.
+    autosaveFailed = true;
+    showToast('Autosave is off: browser storage is full');
   }
+}
+
+function persistState() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(writeState, STUDIO_LIMITS.saveDebounceMs);
+}
+
+function flushState() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  writeState();
 }
 
 function buildComboObject() {
@@ -260,7 +290,23 @@ function updateComboUI() {
   }
 }
 
+let editorFrame = 0;
+let editorPainted = false;
+
 function updateEditorAndPreview() {
+  if (!editorPainted) {
+    editorPainted = true;
+    paintEditor();
+    return;
+  }
+  if (editorFrame) return;
+  editorFrame = requestAnimationFrame(() => {
+    editorFrame = 0;
+    paintEditor();
+  });
+}
+
+function paintEditor() {
   const editor = $('bbcode-editor');
   const raw = editor.value;
   const parsed = parseBBCode(raw, { mode: state.mode });
@@ -448,7 +494,33 @@ function renderRainbowPaletteUI() {
   }
 }
 
+let rainbowFrame = 0;
+let rainbowPainted = false;
+
+function rainbowSource() {
+  const field = $('rb-input');
+  if (field.value.length > STUDIO_LIMITS.rainbowInputChars) {
+    field.value = field.value.slice(0, STUDIO_LIMITS.rainbowInputChars);
+  }
+  return field.value;
+}
+
 function updateRainbowUI() {
+  if (state.view !== 'rainbow') return;
+  if (!rainbowPainted) {
+    rainbowPainted = true;
+    paintRainbow();
+    return;
+  }
+  if (rainbowFrame) return;
+  rainbowFrame = requestAnimationFrame(() => {
+    rainbowFrame = 0;
+    if (state.view !== 'rainbow') return;
+    paintRainbow();
+  });
+}
+
+function paintRainbow() {
   const rb = state.rainbow;
 
   document.querySelectorAll('[data-rb-gran]').forEach((btn) => {
@@ -498,7 +570,7 @@ function updateRainbowUI() {
   const startCol = pickColorAt(cycle, 0, rb.offset);
   $('rb-offset-readout').textContent = `${rb.offset} (${startCol})`;
 
-  const text = $('rb-input').value;
+  const text = rainbowSource();
   const result = generateRainbow(text, {
     colors: activeColors,
     granularity: rb.granularity,
@@ -562,6 +634,11 @@ function updateRainbowUI() {
 
 function applyEditorEdit(edit) {
   const editor = $('bbcode-editor');
+  const next = editor.value.slice(0, edit.start) + edit.text + editor.value.slice(edit.end);
+  if (!fitsEditorLimit(next)) {
+    showToast('That edit would be too long');
+    return;
+  }
   editor.focus();
   editor.setSelectionRange(edit.start, edit.end);
   const applied = edit.text === ''
@@ -697,6 +774,14 @@ function switchView(next) {
   $('tab-formatter').setAttribute('aria-selected', String(isFormatter));
   $('tab-rainbow').classList.toggle('is-active-soft', !isFormatter);
   $('tab-rainbow').setAttribute('aria-selected', String(!isFormatter));
+  if (next === 'rainbow') {
+    if (rainbowFrame) {
+      cancelAnimationFrame(rainbowFrame);
+      rainbowFrame = 0;
+    }
+    rainbowPainted = true;
+    paintRainbow();
+  }
 }
 
 function setFListTheme(theme) {
@@ -1041,7 +1126,7 @@ function wireEvents() {
       showToast('Select text in the Formatter editor first');
       return;
     }
-    $('rb-input').value = sel;
+    $('rb-input').value = sel.slice(0, STUDIO_LIMITS.rainbowInputChars);
     updateRainbowUI();
     showToast('Loaded editor selection');
   });
@@ -1178,14 +1263,17 @@ function wireEvents() {
 
 function init() {
   const savedText = loadSavedState();
+  const editor = $('bbcode-editor');
+  editor.maxLength = STUDIO_LIMITS.editorChars;
+  $('rb-input').maxLength = STUDIO_LIMITS.rainbowInputChars;
+  editor.value = savedText !== null ? savedText : SAMPLE_TEMPLATES.profile;
+
   initSwatchesAndColors();
   wireEvents();
+  window.addEventListener('pagehide', flushState);
 
   $('live-media-toggle').checked = state.liveMedia;
   setFListTheme(state.flTheme);
-
-  const editor = $('bbcode-editor');
-  editor.value = savedText !== null ? savedText : SAMPLE_TEMPLATES.profile;
 
   sanitizeStateForMode();
   updateModeControls();
