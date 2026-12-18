@@ -84,3 +84,22 @@ test('applyComboToSelection wraps selected slice or all text accurately', () => 
   assert.equal(preview.valid, true);
   assert.equal(preview.preview, '[noparse][b][color=orange]hi[/color][/b][/noparse]');
 });
+
+test('collapse titles and URLs cannot contain raw brackets', () => {
+  assert.equal(
+    wrapWithCombo('body', { collapse: 'Plot [1]' }, MODES.PROFILE),
+    '[collapse=Plot 1]body[/collapse]',
+  );
+  assert.equal(
+    wrapWithCombo('body', { collapse: '[[]]' }, MODES.PROFILE),
+    '[collapse=Details]body[/collapse]',
+  );
+
+  const url = 'https://example.com/a[1]';
+  const check = validateCombo({ url }, MODES.PROFILE);
+  assert.equal(check.valid, true, check.errors.join(' '));
+  assert.equal(wrapWithCombo('link', { url }, MODES.PROFILE), '[url=https://example.com/a%5B1%5D]link[/url]');
+  const parsed = parseBBCode('[url=https://example.com/a%5B1%5D]link[/url]');
+  assert.equal(parsed.warnings.length, 0);
+  assert.equal(parsed.ast.children[0].href, 'https://example.com/a%5B1%5D');
+});

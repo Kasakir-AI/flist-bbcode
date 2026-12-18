@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseBBCode } from '../public/js/bbcode/parser.js';
+import * as parser from '../public/js/bbcode/parser.js';
+
+const { parseBBCode } = parser;
 
 function collectText(node) {
   if (node.type === 'text') return node.value;
@@ -76,4 +78,12 @@ test('a URL inside a tag does not swallow the closing tag', () => {
   assert.equal(collapse.ast.children[0].title, 'see https://x.y');
   assert.equal(collectText(collapse.ast), '..');
   assert.deepEqual(collectHrefs(collapse.ast), []);
+});
+
+test('Plain Text removes real tags and leaves ordinary brackets', () => {
+  assert.equal(typeof parser.stripAllTags, 'function');
+  assert.equal(parser.stripAllTags('[b]Hi[/b] [OOC] [1]'), 'Hi [OOC] [1]');
+  assert.equal(parser.stripAllTags('[ b ]x[ / B ]'), 'x');
+  assert.equal(parser.stripAllTags('[SIZE=20]Hi[/size] [color=cyan]x[/color]'), 'Hi x');
+  assert.equal(parser.stripAllTags('[collapse=Plot]secret[/collapse]'), 'secret');
 });
