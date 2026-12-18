@@ -198,6 +198,15 @@ export function previewComboSyntax(combo = {}, mode = MODES.PROFILE, placeholder
   return { valid: true, errors: [], preview: `${prefix}${placeholder}${suffix}` };
 }
 
+function isBalanced(text, name) {
+  let depth = 0;
+  for (const m of text.matchAll(new RegExp(`\\[(\\/?)${name}\\]`, 'gi'))) {
+    depth += m[1] ? -1 : 1;
+    if (depth < 0) return false;
+  }
+  return depth === 0;
+}
+
 export function toggleSimpleTag(fullText, selectionStart, selectionEnd, tag) {
   const src = String(fullText ?? '');
   const start = Math.max(0, Math.min(selectionStart ?? src.length, src.length));
@@ -205,7 +214,7 @@ export function toggleSimpleTag(fullText, selectionStart, selectionEnd, tag) {
   const name = String(tag).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const selected = src.slice(start, end);
   const wrappedSelf = selected.match(new RegExp(`^\\[${name}\\]([\\s\\S]*)\\[\\/${name}\\]$`, 'i'));
-  if (wrappedSelf) {
+  if (wrappedSelf && isBalanced(wrappedSelf[1], name)) {
     const inner = wrappedSelf[1];
     return {
       start,
@@ -218,7 +227,7 @@ export function toggleSimpleTag(fullText, selectionStart, selectionEnd, tag) {
 
   const open = src.slice(0, start).match(new RegExp(`\\[${name}\\]$`, 'i'));
   const close = src.slice(end).match(new RegExp(`^\\[\\/${name}\\]`, 'i'));
-  if (open && close) {
+  if (open && close && isBalanced(selected, name)) {
     const regionStart = start - open[0].length;
     const regionEnd = end + close[0].length;
     return {
