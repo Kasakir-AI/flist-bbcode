@@ -1,6 +1,6 @@
 # F-List BBCode Studio
 
-Write F-List BBCode with a live preview and rainbow text. Hosted at [kasakir.dev](https://kasakir.dev).
+Write F-List BBCode with a live preview and rainbow text. Use it at [flist-bbcode.kasakir.dev](https://flist-bbcode.kasakir.dev).
 
 ## Features
 
